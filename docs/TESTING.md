@@ -10,6 +10,7 @@ Appareil physique : Samsung Galaxy S23 Ultra (SM-S918B), Android 17. Version MyI
 - Rotation portrait/paysage puis retour : la mesure affichée est conservée.
 - Copie de l’IP et ouverture du sélecteur de partage vérifiées ; aucun message envoyé.
 - Historique : la mesure réelle apparaît ; le dialogue de suppression complète fonctionne.
+- Le bouton Carte ouvre le sélecteur Android puis Google Maps avec les coordonnées et le libellé « Emplacement approximatif de l’IP ».
 - Aucun plantage MyIP observé pendant les essais.
 
 La panne des fournisseurs est simulée par le transport injectable dans les tests. Tous les opérateurs, VPN, appareils et versions Android ne sont pas couverts par ces essais. L’IP et la position réelles du téléphone ne sont pas publiées.
