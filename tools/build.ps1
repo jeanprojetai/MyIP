@@ -8,10 +8,10 @@ try {
     & .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
     if ($LASTEXITCODE -ne 0) { throw 'Échec de la compilation ou du lint' }
     New-Item -ItemType Directory -Force -Path 'artifacts' | Out-Null
-    Copy-Item -LiteralPath 'app\build\outputs\apk\debug\app-debug.apk' -Destination 'artifacts\MyIP-1.0.0.apk'
+    Copy-Item -LiteralPath 'app\build\outputs\apk\debug\app-debug.apk' -Destination 'artifacts\MyIP-debug.apk'
     if ($Release) {
         & .\gradlew.bat :app:assembleRelease
         if ($LASTEXITCODE -ne 0) { throw 'Échec de la compilation release' }
     }
-    Write-Output 'APK de développement installable : artifacts\MyIP-1.0.0.apk'
+    Write-Output 'APK de développement installable : artifacts\MyIP-debug.apk'
 } finally { Pop-Location }

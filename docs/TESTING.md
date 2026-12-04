@@ -1,5 +1,15 @@
 # Validation du 4 décembre 2026
 
+## Version 1.1.0
+
+37 contrôles réussis sur le S23 Ultra : régressions IPv4/IPv6, sources de secours, erreur hors ligne sans requête réseau, rejet d’une réponse après changement de réseau, expiration du délai avec conservation de la dernière mesure, absence de carte avec repli navigateur, absence simultanée des deux, absence/blocage du partage, historique de 1 000 entrées (seules les lignes visibles sont créées), recherche et résultat vide, cinq thèmes, conservation de l’arbre de vues et du défilement après 50 notifications réseau puis conservation du défilement après reconstruction du résultat.
+
+Les scénarios d’erreur réseau et d’applications absentes utilisent des doubles contrôlés, sans déconnecter le téléphone ni désactiver ses applications. Les tests s’exécutent dans `fr.jeanprojetai.myip.debug`, séparé de l’installation principale.
+
+Release 1.1.0 installée via `adb install -r` avec la clé existante, sans désinstallation. Lancement et erreur « Aucun réseau disponible » vérifiés sur la release, le téléphone étant hors ligne lors de cet essai. Captures des thèmes clair/sombre et de l’historique de 1 000 lignes inspectées visuellement. Android Lint : aucune erreur bloquante.
+
+## Version 1.0.0
+
 Appareil physique : Samsung Galaxy S23 Ultra (SM-S918B), Android 17. Version MyIP 1.0.0.
 
 - Compilation debug, APK de tests, release R8 et Android Lint : réussis, aucune erreur bloquante.

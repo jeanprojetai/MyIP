@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Supplier;
 
 /** Retained across Activity recreation, with no retained Activity reference. */
 final class LookupSession {
@@ -25,12 +26,21 @@ final class LookupSession {
     boolean busy;
     int generation;
     Future<?> pending;
+    private final IpRepository repository;
+    private final Supplier<String> networkSignature;
+    private final long timeoutMillis;
+    private Runnable timeout;
     LookupSession(Context context) {
+        this(context, new IpRepository(), null, 20000);
+    }
+    LookupSession(Context context, IpRepository repository, Supplier<String> networkSignature, long timeoutMillis) {
+        this.repository = repository; this.networkSignature = networkSignature; this.timeoutMillis = timeoutMillis;
         cm = context.getSystemService(ConnectivityManager.class);
         prefs = context.getSharedPreferences("myip", Context.MODE_PRIVATE);
         history = new HistoryStore(prefs);
     }
     String signature() {
+        if (networkSignature != null) return networkSignature.get();
         Network n = cm.getActiveNetwork(); NetworkCapabilities c = cm.getNetworkCapabilities(n);
         return n == null || c == null ? "" : n.toString() + ":" + c.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
     }
@@ -47,20 +57,21 @@ final class LookupSession {
     void notifyUi() { if (listener != null) listener.run(); }
     void start() {
         if (busy) return;
-        if (signature().isEmpty()) { error = "Vous êtes hors ligne. Connectez-vous au Wi-Fi ou aux données mobiles puis réessayez."; notifyUi(); return; }
+        if (signature().isEmpty()) { error = "Aucun réseau disponible."; notifyUi(); return; }
         busy = true; error = "";
         int request = ++generation;
         String signature = signature(), network = networkLabel(); boolean vpn = vpn();
         long started = SystemClock.elapsedRealtime();
         pending = worker.submit(() -> {
             IpResult value = null; String failure = "";
-            try { value = new IpRepository().lookup(); }
+            try { value = repository.lookup(); }
             catch (Exception e) { failure = e.getMessage(); }
             IpResult found = value; String message = failure;
             main.post(() -> {
                 if (request != generation) return;
+                if (timeout != null) main.removeCallbacks(timeout);
                 busy = false;
-                if (!signature.equals(signature())) { error = "Le réseau a changé pendant le test. Relancez une vérification."; }
+                if (!signature.equals(signature())) { error = "Réseau modifié pendant le test. Relancez le test."; }
                 else if (found == null) error = message == null ? "Échec du test. Réessayez." : message;
                 else {
                     found.network = network; found.vpn = vpn; found.elapsed = SystemClock.elapsedRealtime() - started;
@@ -70,9 +81,10 @@ final class LookupSession {
                 notifyUi();
             });
         });
-        main.postDelayed(() -> {
-            if (busy && generation == request) { generation++; pending.cancel(true); busy = false; error = "Le test a dépassé 20 secondes. Réessayez sur un réseau stable."; notifyUi(); }
-        }, 20000);
+        timeout = () -> {
+            if (busy && generation == request) { generation++; pending.cancel(true); busy = false; error = "Délai dépassé (20 s). Réessayez."; notifyUi(); }
+        };
+        main.postDelayed(timeout, timeoutMillis);
         notifyUi();
     }
     void close() { generation++; listener = null; main.removeCallbacksAndMessages(null); worker.shutdownNow(); }

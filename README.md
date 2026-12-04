@@ -1,23 +1,24 @@
 <p align="center"><img src="docs/icon.svg" width="96" alt="MyIP : globe et repère" /></p>
 <h1 align="center">MyIP</h1>
-<p align="center">Votre connexion, en un regard.<br>Une petite app Android native, en français, sans publicité ni compte.</p>
+<p align="center">IP publique et géolocalisation IP · Android natif</p>
 
-<p align="center"><img src="docs/preview-dark.png" width="270" alt="Thème sombre" /> <img src="docs/preview-light.png" width="270" alt="Thème clair" /></p>
+<p align="center"><img src="docs/preview-dark.png" width="240" alt="Thème sombre" /> <img src="docs/preview-light.png" width="240" alt="Thème clair" /> <img src="docs/preview-history.png" width="240" alt="Historique compact de 1 000 entrées" /></p>
 <p align="center"><em>Données de démonstration fictives.</em></p>
 
 ## Fonctionnalités
 
-**[Télécharger MyIP 1.0.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.0.0)** · Android 8.0+ · environ 34 Ko
+**[Télécharger MyIP 1.1.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.1.0)** · Android 8.0+
 
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.
 - Localisation **approximative de l’IP**, sans GPS ; ouverture dans une application de carte.
 - Copie de l’IP et partage de la mesure.
 - Type de connexion et VPN déclaré par Android, sans garantie sur le routage de tout le trafic.
-- Historique privé limité à 100 mesures, suppression individuelle ou complète, enregistrement désactivable.
+- Historique privé limité à 1 000 mesures : lignes compactes recyclées, recherche IP/ville/opérateur, défilement rapide, suppression individuelle ou complète, enregistrement désactivable.
 - Cinq thèmes : clair, sombre, OLED noir pur, nuit et accent personnalisé avec validation du contraste.
 - Recherche hors du fil d’interface, service de secours, gestion des erreurs, du mode hors ligne et des changements de réseau. Délai total maximal de 20 secondes ; conservation du test en cours lors d’une rotation.
 - Icône adaptative vectorielle, variante monochrome pour les icônes thématiques Android.
+- Notifications réseau limitées au statut, sans reconstruction de l’écran ni retour en haut de page. Défilement conservé lors des mises à jour de résultat. Informations de confidentialité accessibles dans Apparence → À propos.
 
 ## Confidentialité et limites
 
@@ -43,9 +44,9 @@ Ou, sur un environnement Android configuré :
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
 ```
 
-APK installable de développement : `artifacts/MyIP-1.0.0.apk` après le script PowerShell, ou `app/build/outputs/apk/debug/app-debug.apk` directement avec Gradle. La variante release est optimisée avec R8 ; elle doit être signée avec votre clé avant distribution. Aucune clé privée n’est incluse dans le dépôt.
+APK de développement : `artifacts/MyIP-debug.apk` après le script PowerShell, ou `app/build/outputs/apk/debug/app-debug.apk` avec Gradle. Identifiant `fr.jeanprojetai.myip.debug`, séparé de l’app principale pour préserver ses données pendant les tests. Aucune clé privée n’est incluse dans le dépôt.
 
-Pour générer un APK release signé : `./tools/package-release.ps1`. Le script crée une clé locale et son mot de passe dans `artifacts/signing/` (exclus de Git), puis signe et vérifie `artifacts/MyIP-1.0.0.apk`. Conserver ce dossier en lieu sûr pour signer les futures mises à jour. Une version debug utilise une autre signature et doit être désinstallée avant de passer à la release.
+Pour générer un APK release signé : `./tools/package-release.ps1`. Le script réutilise ou crée une clé locale et son mot de passe dans `artifacts/signing/` (exclus de Git), puis signe et vérifie `artifacts/MyIP-<version>.apk`. Conserver ce dossier pour signer les futures mises à jour. La release remplace la précédente sans désinstallation ; le debug s’installe à côté.
 
 ## Tests sur appareil
 
@@ -55,7 +56,7 @@ Activer le débogage USB, autoriser l’ordinateur, puis :
 .\tools\test-device.ps1 -Serial '<numéro renvoyé par adb devices>'
 ```
 
-L’instrumentation sans dépendance vérifie les réponses IPv4/IPv6, les données invalides ou absentes, les deux services de secours, la panne totale, la limite de l’historique, les suppressions, la récupération d’une entrée corrompue et les cinq thèmes. Les données fictives restent séparées de l’historique utilisateur. Les captures de démonstration utilisent l’IP de documentation `203.0.113.8`, jamais une IP réelle.
+L’instrumentation sans dépendance vérifie les réponses IPv4/IPv6, les données invalides ou absentes, les services de secours, le mode hors ligne, les changements de réseau, le délai maximal, les applications externes absentes, l’historique de 1 000 entrées avec recherche et recyclage, les suppressions, les cinq thèmes et la conservation du défilement après 50 notifications réseau. Les captures de démonstration utilisent l’IP de documentation `203.0.113.8`, jamais une IP réelle.
 
 ## Structure
 

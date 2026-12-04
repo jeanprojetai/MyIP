@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class HistoryStore {
-    static final int LIMIT = 100;
+    static final int LIMIT = 1000;
     private final SharedPreferences prefs;
     HistoryStore(SharedPreferences prefs) { this.prefs = prefs; }
     List<IpResult> read() {

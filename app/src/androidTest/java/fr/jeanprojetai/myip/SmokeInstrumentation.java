@@ -10,12 +10,33 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /** Device tests with platform APIs only. Synthetic records never enter the user's history. */
 public final class SmokeInstrumentation extends Instrumentation {
     private int checks;
     private void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); checks++; }
     private JSONObject json(String s) throws Exception { return new JSONObject(s); }
+    private void capture(MainActivity a, String name) {
+        runOnMainSync(() -> {
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(a.root.getWidth(), a.root.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            a.root.draw(new android.graphics.Canvas(b));
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(a.getExternalFilesDir(null), "preview-" + name + ".png"))) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); }
+            catch (Exception e) { throw new RuntimeException(e); } finally { b.recycle(); }
+        });
+    }
+    private LookupSession lookup(IpRepository repository, Supplier<String> signature, long timeout, IpResult previous) throws Exception {
+        LookupSession s = new LookupSession(getTargetContext(), repository, signature, timeout);
+        boolean recording = s.prefs.getBoolean("record", true);
+        CountDownLatch done = new CountDownLatch(1);
+        try {
+            runOnMainSync(() -> { s.prefs.edit().putBoolean("record", false).commit(); s.result = previous; s.listener = () -> { if (!s.busy) done.countDown(); }; s.start(); });
+            check(done.await(3, TimeUnit.SECONDS), "Lookup completes within deadline"); return s;
+        } finally { runOnMainSync(() -> { s.prefs.edit().putBoolean("record", recording).commit(); s.close(); }); }
+    }
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
     @Override public void onStart() {
         Bundle result = new Bundle(); MainActivity activity = null;
@@ -40,17 +61,33 @@ public final class SmokeInstrumentation extends Instrumentation {
             invalid = false;
             try { new IpRepository(url -> { throw new Exception("offline"); }).lookup(); } catch (Exception expected) { invalid = true; }
             check(invalid, "All providers unavailable");
+            AtomicInteger offlineCalls = new AtomicInteger();
+            LookupSession offline = lookup(new IpRepository(url -> { offlineCalls.incrementAndGet(); return ipv4.toJson(); }), () -> "", 500, ipv4);
+            check(offlineCalls.get() == 0 && offline.error.contains("Aucun réseau") && offline.result == ipv4, "Offline error without network request; previous result kept");
+            AtomicReference<String> network = new AtomicReference<>("network-a");
+            LookupSession unstable = lookup(new IpRepository(url -> { network.set("network-b"); return ipv4.toJson(); }), network::get, 500, ipv6);
+            check(unstable.error.contains("Réseau modifié") && unstable.result == ipv6, "Network change rejects stale result");
+            LookupSession timeout = lookup(new IpRepository(url -> { Thread.sleep(1500); return ipv4.toJson(); }), () -> "network-a", 80, ipv6);
+            check(timeout.error.contains("Délai dépassé") && timeout.result == ipv6 && !timeout.busy, "Timeout releases UI and keeps previous result");
+            AtomicInteger mapCalls = new AtomicInteger();
+            check(ExternalActions.map(ipv4, intent -> { mapCalls.incrementAndGet(); }), "Native map handler");
+            check(ExternalActions.map(ipv4, intent -> { if (intent.getData().getScheme().equals("geo")) throw new android.content.ActivityNotFoundException(); check(intent.getData().getScheme().equals("https"), "Browser fallback uses HTTPS"); }), "Missing map falls back to browser");
+            check(!ExternalActions.map(ipv4, intent -> { throw new android.content.ActivityNotFoundException(); }), "Missing map and browser handled");
+            check(!ExternalActions.map(ipv6, intent -> { throw new AssertionError("No coordinates must not launch map"); }), "Missing coordinates handled");
+            check(!ExternalActions.share(ipv4, intent -> { throw new android.content.ActivityNotFoundException(); }), "Missing share handler handled");
+            check(!ExternalActions.share(ipv4, intent -> { throw new SecurityException(); }), "Blocked share handler handled");
             HistoryStore store = new HistoryStore(prefs); store.clear();
             List<IpResult> items = new ArrayList<>();
-            for (int i = 0; i < 105; i++) { IpResult r = IpResult.parse(json("{\"ip\":\"203.0.113.8\"}"), "fixture"); r.timestamp = i + 1; items.add(r); }
-            check(store.save(items) && store.read().size() == 100, "History bounded at 100");
-            check(store.remove(1) && store.read().size() == 99, "Individual deletion");
+            for (int i = 0; i < 1005; i++) { IpResult r = IpResult.parse(json("{\"ip\":\"203.0.113.8\"}"), "fixture"); r.timestamp = ipv4.timestamp - i * 60000L; r.city = i == 500 ? "UniqueCity" : "Paris"; items.add(r); }
+            check(store.save(items) && store.read().size() == 1000, "History bounded at 1000");
+            check(store.remove(items.get(0).timestamp) && store.read().size() == 999, "Individual deletion");
             check(store.clear() && store.read().isEmpty(), "Clear history");
             prefs.edit().putString("history", "[{\"ip\":\"broken\"}," + ipv4.toJson() + "]").commit();
             check(store.read().size() == 1, "Corrupt record recovery");
             activity = (MainActivity) startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             MainActivity a = activity;
             String originalTheme = a.session.prefs.getString("theme", "dark");
+            String originalHistory = a.session.prefs.getString("history", "[]");
             try {
                 for (String theme : new String[]{"light", "dark", "oled", "night", "custom"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.page = "themes"; a.render(); }); waitForIdleSync();
@@ -59,18 +96,27 @@ public final class SmokeInstrumentation extends Instrumentation {
                 for (String theme : new String[]{"dark", "light", "oled", "night"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.session.result = ipv4; a.page = "check"; a.render(); });
                     waitForIdleSync();
-                    runOnMainSync(() -> {
-                        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(a.root.getWidth(), a.root.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-                        a.root.draw(new android.graphics.Canvas(b));
-                        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(a.getExternalFilesDir(null), "preview-" + theme + ".png"))) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); }
-                        catch (Exception e) { throw new RuntimeException(e); } finally { b.recycle(); }
-                    });
+                    capture(a, theme);
                 }
-                runOnMainSync(() -> { a.page = "history"; a.render(); }); waitForIdleSync(); check(a.content.getChildCount() > 0, "History page");
-                runOnMainSync(() -> { a.session.result = ipv4; a.page = "check"; a.render(); }); waitForIdleSync();
+                runOnMainSync(() -> { a.session.history.save(items); a.page = "history"; a.render(); }); waitForIdleSync();
+                check(a.historyList.getCount() == 1000 && a.historyList.getChildCount() < 40, "1000 entries rendered with recycled visible rows only");
+                capture(a, "history");
+                runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("UniqueCity")); waitForIdleSync();
+                check(a.historyList.getCount() == 1, "History search filters 1000 records");
+                runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("no-match-fixture")); waitForIdleSync();
+                check(a.historyList.getCount() == 0, "Empty search results handled");
+                IpResult tall = IpResult.restore(ipv4.toJson());
+                for (int i = 0; i < 30; i++) tall.isp += "\nFixture";
+                runOnMainSync(() -> { a.session.result = tall; a.page = "check"; a.render(); }); waitForIdleSync();
                 check(a.root.findViewWithTag("test") != null, "Result page");
-            } finally { runOnMainSync(() -> { a.session.prefs.edit().putString("theme", originalTheme).commit(); a.session.result = null; a.render(); }); }
-            result.putString("stream", "PASS: " + checks + " checks (parsing, fallbacks, storage, themes, UI)\n");
+                runOnMainSync(() -> a.scroll.scrollTo(0, 10000)); waitForIdleSync();
+                int[] y = {0}; Object[] rootBefore = {null};
+                runOnMainSync(() -> { y[0] = a.scroll.getScrollY(); rootBefore[0] = a.root; for (int i = 0; i < 50; i++) a.updateNetworkStatus(); }); waitForIdleSync();
+                check(y[0] > 0 && a.root == rootBefore[0] && a.scroll.getScrollY() == y[0], "50 network notifications preserve view tree and scroll");
+                runOnMainSync(a::render); waitForIdleSync();
+                check(a.scroll.getScrollY() == y[0], "Result redraw preserves scroll");
+            } finally { runOnMainSync(() -> { a.session.prefs.edit().putString("theme", originalTheme).putString("history", originalHistory).commit(); a.session.result = null; a.render(); }); }
+            result.putString("stream", "PASS: " + checks + " checks (network errors, external apps, scroll regression, 1000-entry history, parsing, themes)\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable e) { result.putString("stream", "FAIL after " + checks + " checks: " + e + "\n" + android.util.Log.getStackTraceString(e)); finish(Activity.RESULT_CANCELED, result); }
         finally { prefs.edit().clear().commit(); if (activity != null) { MainActivity a = activity; runOnMainSync(a::finish); } }

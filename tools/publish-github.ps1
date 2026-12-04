@@ -1,6 +1,10 @@
-param([switch]$CreateRelease)
+param([switch]$CreateRelease, [string]$NotesFile)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
+$version = [regex]::Match((Get-Content (Join-Path $project 'app\build.gradle') -Raw), "versionName '([^']+)'").Groups[1].Value
+if (-not $version) { throw 'Version Android introuvable' }
+$releaseTag = "v$version"
+$assetName = "MyIP-$version.apk"
 $env:GCM_INTERACTIVE = 'Never'
 Push-Location $project
 try {
@@ -26,21 +30,21 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Publication Git impossible' }
     Write-Output $repo.html_url
     if ($CreateRelease) {
-        $apk = Join-Path $project 'artifacts\MyIP-1.0.0.apk'
+        $apk = Join-Path $project "artifacts\$assetName"
         if (-not (Test-Path -LiteralPath $apk)) { throw 'Générer la release signée avant de publier' }
-        git tag -l v1.0.0 | Out-Null
-        $tag = git rev-parse --verify refs/tags/v1.0.0 2>$null
-        if (-not $tag) { git tag v1.0.0 }
-        git push origin v1.0.0
+        $tag = git tag -l $releaseTag
+        if (-not $tag) { git tag $releaseTag }
+        git push origin $releaseTag
         if ($LASTEXITCODE -ne 0) { throw 'Publication du tag impossible' }
-        try { $release = Invoke-RestMethod -Uri "$repoUrl/releases/tags/v1.0.0" -Headers $headers }
+        try { $release = Invoke-RestMethod -Uri "$repoUrl/releases/tags/$releaseTag" -Headers $headers }
         catch {
             if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
-            $body = @{ tag_name = 'v1.0.0'; name = 'MyIP 1.0.0'; body = "Première version Android native en français : IP publique IPv4/IPv6, localisation approximative, opérateur, copie/partage, carte, historique local supprimable et 5 thèmes.`n`nAPK release optimisé et signé, Android 8.0+. Sans publicité, sans compte, sans GPS. 20 vérifications automatisées réussies sur Samsung Galaxy S23 Ultra ; recherche réelle et interface vérifiées sur la release.`n`nInstaller le fichier APK ci-dessous. Sources, instructions et confidentialité dans le README."; draft = $false; prerelease = $false } | ConvertTo-Json
+            $notes = if ($NotesFile) { Get-Content -LiteralPath $NotesFile -Raw } else { "MyIP $version · Android 8.0+. APK optimisé et signé. Détails et confidentialité dans le README." }
+            $body = @{ tag_name = $releaseTag; name = "MyIP $version"; body = $notes; draft = $false; prerelease = $false } | ConvertTo-Json
             $release = Invoke-RestMethod -Method Post -Uri "$repoUrl/releases" -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body
         }
-        if (-not ($release.assets | Where-Object name -eq 'MyIP-1.0.0.apk')) {
-            $uploadUrl = ($release.upload_url -replace '\{.*$', '') + '?name=MyIP-1.0.0.apk'
+        if (-not ($release.assets | Where-Object name -eq $assetName)) {
+            $uploadUrl = ($release.upload_url -replace '\{.*$', '') + '?name=' + $assetName
             $asset = Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers $headers -ContentType 'application/vnd.android.package-archive' -InFile $apk
             Write-Output $asset.browser_download_url
         }
