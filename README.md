@@ -7,9 +7,11 @@
 
 [Sélecteur de couleur](docs/preview-picker.png) · [Thème personnalisé](docs/preview-custom.png) · [Réseau actif](docs/preview-local-network.png)
 
+[Réglages FR](docs/preview-settings-fr.png) · [Settings EN](docs/preview-settings-en.png) · [History EN](docs/preview-history-en.png)
+
 ## Fonctionnalités
 
-**[Télécharger MyIP 1.3.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.3.0)** · Android 8.0+
+**[Télécharger MyIP 1.4.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.4.0)** · Android 8.0+
 
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.
@@ -17,12 +19,13 @@
 - Copie de l’IP et partage de la mesure.
 - Type de connexion et VPN déclaré par Android, sans garantie sur le routage de tout le trafic.
 - Réseau actif : adresses locales IPv4/IPv6, interface et passerelles par défaut lorsqu’elles sont fournies par Android. Copie individuelle, lecture locale sans test Internet ni permission supplémentaire. Un VPN affiche les adresses de son tunnel ; une passerelle absente n’est pas remplacée par une valeur supposée.
-- Historique : entrées VPN en orange, avec libellé VPN conservé et contraste adapté aux thèmes clair et sombre.
+- Historique : entrées VPN dans la couleur d’accent des boutons de navigation, y compris avec un thème personnalisé ; libellé VPN conservé.
+- Réglages : choix français/anglais par drapeau 🇫🇷/🇬🇧, enregistré pour les prochains lancements, et réglage de l’apparence. Interface, dialogues, erreurs, noms des pays et partage traduits via les ressources Android.
 - Historique privé limité à 1 000 entrées : lignes compactes numérotées de la plus récente (1) à la plus ancienne, recherche IP/ville/opérateur conservant les numéros de la liste complète, défilement rapide, suppression individuelle ou complète, enregistrement désactivable. La numérotation suit le classement et se recalcule après ajout ou suppression.
 - Cinq thèmes : clair, sombre, OLED noir pur, nuit et accent personnalisé avec palette tactile, aperçu, curseurs de teinte/saturation/luminosité, saisie hexadécimale et validation du contraste.
 - Recherche hors du fil d’interface, service de secours, gestion des erreurs, du mode hors ligne et des changements de réseau. Délai total maximal de 20 secondes ; conservation du test en cours lors d’une rotation.
 - Icône adaptative vectorielle, variante monochrome pour les icônes thématiques Android.
-- Notifications réseau limitées au statut, sans reconstruction de l’écran ni retour en haut de page. Défilement conservé lors des mises à jour de résultat. Informations de confidentialité accessibles dans Apparence → À propos.
+- Notifications réseau limitées au statut, sans reconstruction de l’écran ni retour en haut de page. Défilement conservé lors des mises à jour de résultat. Informations de confidentialité accessibles dans Réglages → À propos.
 
 ## Confidentialité et limites
 
@@ -72,6 +75,7 @@ L’instrumentation sans dépendance vérifie les réponses IPv4/IPv6, les donn�
 - `IpResult` : validation, normalisation, sérialisation.
 - `HistoryStore` : historique local borné et récupération des entrées valides.
 - `LocalNetworkInfo` : adresses et passerelles du réseau actif, filtrage des routes, distinction VPN et absence de données.
+- `AppLanguage` et `res/values[-en]/strings.xml` : préférence de langue, traductions et affichage des anciens libellés réseau.
 
 ## Licence
 

@@ -1,5 +1,6 @@
 package fr.jeanprojetai.myip;
 
+import android.content.Context;
 import android.util.Patterns;
 import org.json.JSONObject;
 import java.util.Locale;
@@ -44,12 +45,13 @@ final class IpResult {
         if (!region.isEmpty() && !region.equals(city)) s += (s.isEmpty() ? "" : ", ") + region;
         return s.isEmpty() ? "Localisation indisponible" : s;
     }
-    String countryLabel() {
-        if (!countryCode.matches("[A-Za-z]{2}")) return country;
-        return new Locale("", countryCode).getDisplayCountry(Locale.FRENCH);
-    }
     String family() { return ip.contains(":") ? "IPv6" : "IPv4"; }
-    String shareText() { return "MyIP • " + ip + " (" + family() + ")\n" + place() + (countryLabel().isEmpty() ? "" : " · " + countryLabel()) + "\n" + isp + "\nLocalisation approximative de l’IP · " + source; }
+    String place(Context context) { return city.isEmpty() && region.isEmpty() ? context.getString(R.string.location_unavailable) : place(); }
+    String countryLabel(Context context) { return countryCode.matches("[A-Za-z]{2}") ? new Locale("", countryCode).getDisplayCountry(AppLanguage.locale(context)) : country; }
+    String shareText(Context context) {
+        return "MyIP • " + ip + " (" + family() + ")\n" + place(context) + (countryLabel(context).isEmpty() ? "" : " · " + countryLabel(context))
+            + "\n" + isp + "\n" + context.getString(R.string.share_location_note, source);
+    }
     JSONObject toJson() throws Exception {
         JSONObject o = new JSONObject();
         o.put("ip", ip).put("city", city).put("region", region).put("country", country).put("country_code", countryCode)

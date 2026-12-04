@@ -1,6 +1,7 @@
 package fr.jeanprojetai.myip;
 
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import java.util.Locale;
@@ -11,8 +12,9 @@ final class ExternalActions {
         try { starter.start(intent); return true; }
         catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
-    static boolean share(IpResult r, Starter starter) {
-        return open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r.shareText()), "Partager"), starter);
+    static boolean share(IpResult r, Context context, Starter starter) {
+        Context localized = AppLanguage.context(context);
+        return open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r.shareText(localized)), localized.getString(R.string.share)), starter);
     }
     static boolean map(IpResult r, Starter starter) {
         if (!r.hasLocation()) return false;

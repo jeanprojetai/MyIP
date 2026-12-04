@@ -1,5 +1,11 @@
 # Validation sur appareil
 
+## Version 1.4.0 — 5 décembre 2026
+
+84 contrôles réussis sur le S23 Ultra. Cas ajoutés : drapeaux de sélection provoquant le changement effectif de langue, restauration de la page Réglages, interface et palette anglaises, traductions des anciens réseaux français, pluriels anglais, noms des pays et partage, erreurs réseau anglaises, préférence conservée après un nouveau lancement d’Activity, retour au français, conservation des données et de l’accent. Couleur VPN strictement identique à l’accent dans les cinq thèmes et après choix d’une couleur personnalisée. Captures FR/EN inspectées visuellement. Android Lint : aucune erreur bloquante.
+
+Release 1.4.0 installée en mise à jour sans désinstallation. Passage en anglais puis retour au français vérifiés sur la release via les drapeaux, avec conservation de la couleur personnalisée. Les apps de validation ont été retirées.
+
 ## Version 1.3.0 — 5 décembre 2026
 
 66 contrôles réussis sur le S23 Ultra. Ajouts vérifiés : adresses IPv4/IPv6 locales triées et dédupliquées, exclusion des adresses non attribuées/boucle locale/multicast, portée d’interface des IPv6 de lien local, seules passerelles unicast par défaut de l’interface active retenues, absence de passerelle sur un tunnel direct, cas hors ligne et IPv6 seul. Vérifications UI : adresses visibles sans lancer de recherche publique, effacement des anciennes adresses à la déconnexion, actualisation sans retour en haut, contraste VPN dans les cinq thèmes, couleur et libellé VPN conservés au stockage, styles correctement réinitialisés lors du recyclage des lignes. Captures de démonstration inspectées visuellement, sans aucune adresse réelle du téléphone. Android Lint : aucune erreur bloquante.

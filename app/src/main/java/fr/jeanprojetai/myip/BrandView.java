@@ -11,7 +11,7 @@ import android.view.View;
 final class BrandView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
-    BrandView(Context context) { super(context); setContentDescription("MyIP, globe et repère"); }
+    BrandView(Context context) { super(context); setContentDescription(context.getString(R.string.brand_description)); }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas); canvas.save(); canvas.scale(getWidth() / 108f, getHeight() / 108f);
         paint.setStyle(Paint.Style.FILL); paint.setColor(Color.rgb(96, 226, 193));

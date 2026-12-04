@@ -47,6 +47,22 @@ public final class SmokeInstrumentation extends Instrumentation {
             check(done.await(3, TimeUnit.SECONDS), "Lookup completes within deadline"); return s;
         } finally { runOnMainSync(() -> { s.prefs.edit().putBoolean("record", recording).commit(); s.close(); }); }
     }
+    private MainActivity switchLanguage(MainActivity previous, String language) throws Exception {
+        CountDownLatch ready = new CountDownLatch(1); AtomicReference<MainActivity> next = new AtomicReference<>();
+        android.app.Application app = (android.app.Application) getTargetContext().getApplicationContext();
+        android.app.Application.ActivityLifecycleCallbacks observer = new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityResumed(Activity a) { if (a instanceof MainActivity && a != previous) { next.set((MainActivity) a); ready.countDown(); } }
+            @Override public void onActivityPaused(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        };
+        runOnMainSync(() -> { app.registerActivityLifecycleCallbacks(observer); previous.root.findViewWithTag("language-" + language).performClick(); });
+        try { check(ready.await(5, TimeUnit.SECONDS), "Language flag recreates activity"); waitForIdleSync(); return next.get(); }
+        finally { runOnMainSync(() -> app.unregisterActivityLifecycleCallbacks(observer)); }
+    }
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
     @Override public void onStart() {
         Bundle result = new Bundle(); MainActivity activity = null;
@@ -54,7 +70,7 @@ public final class SmokeInstrumentation extends Instrumentation {
         try {
             IpResult ipv4 = IpResult.parse(json("{\"success\":true,\"ip\":\"203.0.113.8\",\"city\":\"Paris\",\"country_code\":\"FR\",\"latitude\":48.8,\"longitude\":2.3,\"connection\":{\"isp\":\"Fixture\",\"asn\":64500},\"timezone\":{\"id\":\"Europe/Paris\"}}"), "fixture");
             check(ipv4.family().equals("IPv4") && ipv4.isp.equals("Fixture") && ipv4.hasLocation(), "IPv4/location/ISP");
-            check(ipv4.countryLabel().equals("France"), "Country localization");
+            check(ipv4.countryLabel(getTargetContext()).equals("France"), "Country localization");
             IpResult ipv6 = IpResult.parse(json("{\"ip\":\"2001:db8::1\"}"), "fixture");
             check(ipv6.family().equals("IPv6") && !ipv6.hasLocation(), "IPv6 and missing location");
             check(IpResult.validIp("::1") && IpResult.validIp("::ffff:192.0.2.1") && !IpResult.validIp("2001:::garbage") && !IpResult.validIp("example.com"), "Numeric IPv6 validation without DNS");
@@ -84,8 +100,8 @@ public final class SmokeInstrumentation extends Instrumentation {
             check(ExternalActions.map(ipv4, intent -> { if (intent.getData().getScheme().equals("geo")) throw new android.content.ActivityNotFoundException(); check(intent.getData().getScheme().equals("https"), "Browser fallback uses HTTPS"); }), "Missing map falls back to browser");
             check(!ExternalActions.map(ipv4, intent -> { throw new android.content.ActivityNotFoundException(); }), "Missing map and browser handled");
             check(!ExternalActions.map(ipv6, intent -> { throw new AssertionError("No coordinates must not launch map"); }), "Missing coordinates handled");
-            check(!ExternalActions.share(ipv4, intent -> { throw new android.content.ActivityNotFoundException(); }), "Missing share handler handled");
-            check(!ExternalActions.share(ipv4, intent -> { throw new SecurityException(); }), "Blocked share handler handled");
+            check(!ExternalActions.share(ipv4, getTargetContext(), intent -> { throw new android.content.ActivityNotFoundException(); }), "Missing share handler handled");
+            check(!ExternalActions.share(ipv4, getTargetContext(), intent -> { throw new SecurityException(); }), "Blocked share handler handled");
             List<InetAddress> localIps = Arrays.asList(ip("192.0.2.10"), ip("2001:db8::10"), ip("fe80::10"), ip("192.0.2.10"), ip("0.0.0.0"), ip("127.0.0.1"), ip("ff02::1"));
             List<LocalNetworkInfo.NextHop> localRoutes = Arrays.asList(
                 new LocalNetworkInfo.NextHop(ip("192.0.2.1"), "wlan0", true, true), new LocalNetworkInfo.NextHop(ip("fe80::1"), "wlan0", true, true),
@@ -116,13 +132,14 @@ public final class SmokeInstrumentation extends Instrumentation {
             String originalTheme = a.session.prefs.getString("theme", "dark");
             String originalHistory = a.session.prefs.getString("history", "[]");
             String originalAccent = a.session.prefs.getString("accent", "#60E2C1");
+            String originalLanguage = a.session.prefs.getString("language", "fr");
             Supplier<LocalNetworkInfo> originalLocal = a.session.localInfoSource;
             try {
                 runOnMainSync(() -> a.session.localInfoSource = () -> wifi);
                 for (String theme : new String[]{"light", "dark", "oled", "night", "custom"}) {
-                    runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.page = "themes"; a.render(); }); waitForIdleSync();
+                    runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.page = "settings"; a.render(); }); waitForIdleSync();
                     check(a.root.findViewWithTag("theme-" + theme) != null, "Theme rendered: " + theme);
-                    check(MainActivity.contrast(a.vpnColor, a.bg) >= 4.5, "VPN color readable in theme: " + theme);
+                    check(a.vpnColor == a.accent && MainActivity.contrast(a.vpnColor, a.bg) >= 3, "VPN color matches navigation accent in theme: " + theme);
                 }
                 runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
                 check(a.colorDialog.isShowing(), "Color picker opens from custom theme");
@@ -146,6 +163,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                 captureView(a, a.colorDialog.getWindow().getDecorView(), "picker");
                 runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()); waitForIdleSync();
                 check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "").equals("#FFFF00") && ((android.widget.EditText) a.root.findViewWithTag("accent-hex")).getText().toString().equals("#FFFF00"), "Apply saves color and synchronizes hex input");
+                check(a.vpnColor == android.graphics.Color.YELLOW && a.vpnColor == a.accent, "Custom accent is also used for VPN entries");
                 capture(a, "custom");
                 for (String theme : new String[]{"dark", "light", "oled", "night"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.session.result = ipv4; a.page = "check"; a.render(); });
@@ -197,7 +215,43 @@ public final class SmokeInstrumentation extends Instrumentation {
                 runOnMainSync(a::render); waitForIdleSync();
                 check(a.scroll.getScrollY() == y[0], "Result redraw preserves scroll");
             } finally { runOnMainSync(() -> { if (a.colorDialog != null) a.colorDialog.dismiss(); a.session.prefs.edit().putString("theme", originalTheme).putString("accent", originalAccent).putString("history", originalHistory).commit(); a.session.localInfoSource = originalLocal; a.session.result = null; a.render(); }); }
-            result.putString("stream", "PASS: " + checks + " checks (network errors, external apps, scroll regression, 1000-entry history, parsing, themes)\n");
+            try {
+                runOnMainSync(() -> { a.session.localInfoSource = () -> wifi; a.session.history.save(items); a.session.prefs.edit().putString("theme", "custom").commit(); a.page = "settings"; a.render(); }); waitForIdleSync();
+                activity = switchLanguage(a, "en"); MainActivity english = activity;
+                check(english.page.equals("settings") && shows(english.root, "Settings") && shows(english.content, "Language") && shows(english.content, "Appearance"), "English settings screen is localized after flag selection");
+                check(english.session.history.read().size() == 1000 && english.session.prefs.getString("accent", "").equals(originalAccent), "Changing language keeps history and accent");
+                check(AppLanguage.network(english, "Données mobiles · VPN actif").equals("Mobile data · VPN active"), "Previously recorded French network labels translate into English");
+                check(english.getResources().getQuantityString(R.plurals.history_entries, 1, 1).equals("1 entry") && english.getResources().getQuantityString(R.plurals.history_entries, 2, 2).equals("2 entries"), "English history plural forms");
+                check(AppLanguage.addressLabel(english, "Passerelle\nIPv4").equals("Gateway\nIPv4"), "Local network labels translate into English");
+                IpResult german = IpResult.restore(ipv4.toJson()); german.countryCode = "DE";
+                check(german.countryLabel(english).equals("Germany") && ipv4.shareText(english).contains("Approximate IP location"), "Country names and share text follow selected language");
+                capture(english, "settings-en");
+                runOnMainSync(() -> english.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
+                check(shows(english.colorPicker, "Hue") && shows(english.colorPicker, "Brightness"), "Color picker is localized into English");
+                captureView(english, english.colorDialog.getWindow().getDecorView(), "picker-en");
+                runOnMainSync(() -> english.colorDialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick());
+                LookupSession englishOffline = lookup(new IpRepository(url -> { throw new AssertionError("Offline must not query Internet"); }), () -> "", 500, ipv4);
+                check(englishOffline.errorText().equals("No network available."), "Network errors follow English preference");
+                runOnMainSync(() -> { english.page = "check"; english.session.result = ipv4; english.render(); }); waitForIdleSync();
+                check(shows(english.root, "Public IP") && shows(english.root, "Test") && shows(english.localContent, "Gateway"), "IP page and local network are localized into English");
+                capture(english, "ip-en");
+                runOnMainSync(() -> { english.page = "history"; english.historyQuery = ""; english.render(); }); waitForIdleSync();
+                check(shows(english.content, "Record") && shows(english.content, "Clear"), "History actions are localized into English");
+                capture(english, "history-en");
+                runOnMainSync(english::finish); waitForIdleSync();
+                activity = (MainActivity) startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); MainActivity restarted = activity;
+                check(AppLanguage.code(restarted).equals("en") && shows(restarted.root, "Settings"), "English preference survives a fresh Activity launch");
+                runOnMainSync(() -> { restarted.session.localInfoSource = () -> wifi; restarted.page = "settings"; restarted.render(); }); waitForIdleSync();
+                activity = switchLanguage(restarted, "fr"); MainActivity french = activity;
+                check(shows(french.root, "Réglages") && shows(french.content, "Apparence") && AppLanguage.code(french).equals("fr"), "French flag restores French interface");
+                check(englishOffline.errorText().equals("Aucun réseau disponible."), "Retained error text follows language change without a new lookup");
+                check(french.session.history.read().size() == 1000 && french.session.prefs.getString("accent", "").equals(originalAccent), "Round-trip language switch keeps stored user data");
+                capture(french, "settings-fr");
+            } finally {
+                MainActivity current = activity;
+                runOnMainSync(() -> { if (current.colorDialog != null) current.colorDialog.dismiss(); current.session.prefs.edit().putString("language", originalLanguage).putString("theme", originalTheme).putString("accent", originalAccent).putString("history", originalHistory).commit(); });
+            }
+            result.putString("stream", "PASS: " + checks + " checks (French/English settings, accent, local network, errors, history, lifecycle, scroll)\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable e) { result.putString("stream", "FAIL after " + checks + " checks: " + e + "\n" + android.util.Log.getStackTraceString(e)); finish(Activity.RESULT_CANCELED, result); }
         finally { prefs.edit().clear().commit(); if (activity != null) { MainActivity a = activity; runOnMainSync(a::finish); } }

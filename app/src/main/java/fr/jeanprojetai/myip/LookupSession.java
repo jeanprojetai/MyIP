@@ -20,6 +20,8 @@ final class LookupSession {
     final ConnectivityManager cm;
     final SharedPreferences prefs;
     final HistoryStore history;
+    private final Context context;
+    private int errorResource;
     Supplier<LocalNetworkInfo> localInfoSource;
     Runnable listener;
     IpResult result;
@@ -35,6 +37,7 @@ final class LookupSession {
         this(context, new IpRepository(), null, 20000);
     }
     LookupSession(Context context, IpRepository repository, Supplier<String> networkSignature, long timeoutMillis) {
+        this.context = context.getApplicationContext();
         this.repository = repository; this.networkSignature = networkSignature; this.timeoutMillis = timeoutMillis;
         cm = context.getSystemService(ConnectivityManager.class);
         localInfoSource = () -> LocalNetworkInfo.capture(cm);
@@ -52,39 +55,41 @@ final class LookupSession {
     }
     String networkLabel() {
         NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
-        if (c == null) return "Hors ligne";
+        if (c == null) return AppLanguage.text(context, R.string.offline);
         String s = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" : c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "Données mobiles" : c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? "Ethernet" : "Réseau";
-        return s + (vpn() ? " · VPN actif" : "");
+        return AppLanguage.network(context, s + (vpn() ? " · VPN actif" : ""));
     }
+    String errorText() { return errorResource == 0 ? error : AppLanguage.text(context, errorResource); }
+    private void setError(int resource) { errorResource = resource; error = errorText(); }
     void notifyUi() { if (listener != null) listener.run(); }
     void start() {
         if (busy) return;
-        if (signature().isEmpty()) { error = "Aucun réseau disponible."; notifyUi(); return; }
-        busy = true; error = "";
+        if (signature().isEmpty()) { setError(R.string.error_offline); notifyUi(); return; }
+        busy = true; error = ""; errorResource = 0;
         int request = ++generation;
         String signature = signature(), network = networkLabel(); boolean vpn = vpn();
         long started = SystemClock.elapsedRealtime();
         pending = worker.submit(() -> {
-            IpResult value = null; String failure = "";
+            IpResult value = null;
             try { value = repository.lookup(); }
-            catch (Exception e) { failure = e.getMessage(); }
-            IpResult found = value; String message = failure;
+            catch (Exception ignored) { }
+            IpResult found = value;
             main.post(() -> {
                 if (request != generation) return;
                 if (timeout != null) main.removeCallbacks(timeout);
                 busy = false;
-                if (!signature.equals(signature())) { error = "Réseau modifié pendant le test. Relancez le test."; }
-                else if (found == null) error = message == null ? "Échec du test. Réessayez." : message;
+                if (!signature.equals(signature())) { setError(R.string.error_network_changed); }
+                else if (found == null) setError(R.string.error_services);
                 else {
                     found.network = network; found.vpn = vpn; found.elapsed = SystemClock.elapsedRealtime() - started;
                     result = found;
-                    if (prefs.getBoolean("record", true) && !history.add(found)) error = "Résultat disponible, mais l’historique n’a pas pu être enregistré.";
+                    if (prefs.getBoolean("record", true) && !history.add(found)) setError(R.string.error_history_save);
                 }
                 notifyUi();
             });
         });
         timeout = () -> {
-            if (busy && generation == request) { generation++; pending.cancel(true); busy = false; error = "Délai dépassé (20 s). Réessayez."; notifyUi(); }
+            if (busy && generation == request) { generation++; pending.cancel(true); busy = false; setError(R.string.error_timeout); notifyUi(); }
         };
         main.postDelayed(timeout, timeoutMillis);
         notifyUi();

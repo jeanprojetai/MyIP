@@ -31,9 +31,9 @@ final class AccentPicker extends LinearLayout {
         swatch = new View(context); swatch.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); preview.addView(swatch, new LayoutParams(dp(48), dp(32)));
         hex = new TextView(context); hex.setTextSize(16); hex.setTypeface(android.graphics.Typeface.MONOSPACE); hex.setTextColor(foreground); hex.setPadding(dp(12), 0, 0, 0); preview.addView(hex); addView(preview);
         plane = new Plane(context); LayoutParams area = new LayoutParams(-1, dp(156)); area.setMargins(0, dp(12), 0, dp(6)); addView(plane, area);
-        hue = slider("Teinte", 360, foreground); hue.setTag("picker-hue");
-        saturation = slider("Saturation", 100, foreground); saturation.setTag("picker-saturation");
-        brightness = slider("Luminosité", 100, foreground); brightness.setTag("picker-brightness");
+        hue = slider(context.getString(R.string.hue), 360, foreground); hue.setTag("picker-hue");
+        saturation = slider(context.getString(R.string.saturation), 100, foreground); saturation.setTag("picker-saturation");
+        brightness = slider(context.getString(R.string.brightness), 100, foreground); brightness.setTag("picker-brightness");
         error = new TextView(context); error.setTextColor(foreground); error.setTextSize(13); error.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE); error.setVisibility(GONE); addView(error);
         hue.setOnSeekBarChangeListener(listener(0)); saturation.setOnSeekBarChangeListener(listener(1)); brightness.setOnSeekBarChangeListener(listener(2));
         refresh();
@@ -71,7 +71,7 @@ final class AccentPicker extends LinearLayout {
     private final class Plane extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float inset = dp(8);
-        Plane(Context context) { super(context); setTag("picker-plane"); setContentDescription("Palette : saturation horizontale, luminosité verticale"); setFocusable(true); }
+        Plane(Context context) { super(context); setTag("picker-plane"); setContentDescription(context.getString(R.string.palette_description)); setFocusable(true); }
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas); float w = getWidth() - inset, h = getHeight() - inset;
             paint.setStyle(Paint.Style.FILL); paint.setShader(new LinearGradient(inset, 0, w, 0, Color.WHITE, Color.HSVToColor(new float[]{hsv[0], 1, 1}), Shader.TileMode.CLAMP)); canvas.drawRect(inset, inset, w, h, paint);
