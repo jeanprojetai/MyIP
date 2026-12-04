@@ -164,6 +164,7 @@ public final class MainActivity extends Activity {
         ip.setTypeface(Typeface.MONOSPACE); if (r != null) ip.setTextIsSelectable(true); hero.addView(ip);
         if (r != null) { gap(hero, 6); paragraph(hero, date(r.timestamp)); }
         gap(hero, 12); Button test = button(session.busy ? "Test en cours…" : "Tester", true, session::start);
+        test.setTextSize(18); test.setTypeface(Typeface.DEFAULT, Typeface.BOLD); test.setMinHeight(dp(56)); test.setMinimumHeight(dp(56));
         test.setTag("test"); test.setEnabled(!session.busy); if (session.busy) test.setAlpha(.65f); hero.addView(test, new LinearLayout.LayoutParams(-1, -2));
         if (!session.error.isEmpty()) {
             gap(content, 10); TextView error = label(session.error, 14, text, false); error.setTag("error"); content.addView(error);
@@ -197,9 +198,11 @@ public final class MainActivity extends Activity {
         List<IpResult> items = session.history.read();
         LinearLayout toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL);
         Switch record = new Switch(this); record.setText("Enregistrer"); record.setTextColor(text); record.setTextSize(14); record.setMinHeight(dp(48)); record.setChecked(session.prefs.getBoolean("record", true));
-        record.setOnCheckedChangeListener((v, checked) -> session.prefs.edit().putBoolean("record", checked).apply()); toolbar.addView(record, new LinearLayout.LayoutParams(0, -2, 1));
+        record.setSwitchPadding(dp(8));
+        record.setOnCheckedChangeListener((v, checked) -> session.prefs.edit().putBoolean("record", checked).apply()); toolbar.addView(record, new LinearLayout.LayoutParams(-2, -2));
+        toolbar.addView(new View(this), new LinearLayout.LayoutParams(dp(12), 1, 1));
         if (!items.isEmpty()) toolbar.addView(button("Effacer", false, () -> new AlertDialog.Builder(this).setTitle("Effacer l’historique ?")
-            .setMessage(items.size() + " mesures").setNegativeButton("Annuler", null).setPositiveButton("Effacer", (d, w) -> { if (!session.history.clear()) toast("Suppression impossible"); render(); }).show()));
+            .setMessage(items.size() + (items.size() == 1 ? " entrée" : " entrées")).setNegativeButton("Annuler", null).setPositiveButton("Effacer", (d, w) -> { if (!session.history.clear()) toast("Suppression impossible"); render(); }).show()));
         content.addView(toolbar);
         if (items.isEmpty()) { gap(content, 14); paragraph(content, "Historique vide"); return; }
         EditText search = new EditText(this); search.setSingleLine(true); search.setTextColor(text); search.setHintTextColor(muted); search.setTextSize(14);
@@ -248,7 +251,7 @@ public final class MainActivity extends Activity {
                     if (r.hasLocation()) details.setNeutralButton("Carte", (d, w) -> map(r)); details.show(); break;
                 case 1: copy(r.ip); break;
                 case 2: share(r); break;
-                case 3: new AlertDialog.Builder(this).setTitle("Supprimer cette mesure ?").setMessage(r.ip + " · " + date(r.timestamp)).setNegativeButton("Annuler", null)
+                case 3: new AlertDialog.Builder(this).setTitle("Supprimer cette entrée ?").setMessage(r.ip + " · " + date(r.timestamp)).setNegativeButton("Annuler", null)
                     .setPositiveButton("Supprimer", (d, w) -> { if (!session.history.remove(r.timestamp)) toast("Suppression impossible"); render(); }).show(); break;
             }
         }).show();
@@ -270,8 +273,8 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }));
         }
-        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.1.0")
-            .setMessage("Sources HTTPS : ipwho.is → ipapi.co → ipify (IP seule). Ces services reçoivent l’IP et appliquent leurs quotas et politiques.\n\nLocalisation IP approximative, sans GPS. VPN : état déclaré par Android, sans garantie de routage. Durée de recherche, pas un ping.\n\nHistorique local : 1 000 mesures maximum, sauvegarde et transfert Android désactivés. Carte et partage transmettent la mesure à l’application choisie.")
+        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.1.1")
+            .setMessage("Sources HTTPS : ipwho.is → ipapi.co → ipify (IP seule). Ces services reçoivent l’IP et appliquent leurs quotas et politiques.\n\nLocalisation IP approximative, sans GPS. VPN : état déclaré par Android, sans garantie de routage. Durée de recherche, pas un ping.\n\nHistorique local : 1 000 entrées maximum, sauvegarde et transfert Android désactivés. Carte et partage transmettent la mesure à l’application choisie.")
             .setPositiveButton("Fermer", null).show()));
     }
     static double contrast(int a, int b) { double x = Color.luminance(a), y = Color.luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }

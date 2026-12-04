@@ -1,5 +1,9 @@
 # Validation du 4 décembre 2026
 
+## Version 1.1.1
+
+Compilation, Android Lint et 37 contrôles sur le S23 Ultra réussis. Captures inspectées : switch « Enregistrer » adjacent au libellé et séparé d’« Effacer », bouton « Tester » agrandi et en gras. Mise à jour release 1.1.1 installée sans désinstallation. Confirmation « 4 entrées » vérifiée sur l’historique existant puis annulée, sans suppression de données.
+
 ## Version 1.1.0
 
 37 contrôles réussis sur le S23 Ultra : régressions IPv4/IPv6, sources de secours, erreur hors ligne sans requête réseau, rejet d’une réponse après changement de réseau, expiration du délai avec conservation de la dernière mesure, absence de carte avec repli navigateur, absence simultanée des deux, absence/blocage du partage, historique de 1 000 entrées (seules les lignes visibles sont créées), recherche et résultat vide, cinq thèmes, conservation de l’arbre de vues et du défilement après 50 notifications réseau puis conservation du défilement après reconstruction du résultat.
