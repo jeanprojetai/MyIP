@@ -131,7 +131,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             MainActivity a = activity;
             String originalTheme = a.session.prefs.getString("theme", "dark");
             String originalHistory = a.session.prefs.getString("history", "[]");
-            String originalAccent = a.session.prefs.getString("accent", "#60E2C1");
+            String originalAccent = a.session.prefs.getString("accent", "#40FF00");
             String originalLanguage = a.session.prefs.getString("language", "fr");
             Supplier<LocalNetworkInfo> originalLocal = a.session.localInfoSource;
             try {
@@ -146,9 +146,9 @@ public final class SmokeInstrumentation extends Instrumentation {
                 runOnMainSync(() -> { a.colorPicker.hue.setProgress(240); a.colorPicker.saturation.setProgress(100); a.colorPicker.brightness.setProgress(100); }); waitForIdleSync();
                 check(a.colorPicker.hex().equals("#0000FF"), "HSV sliders update selected color");
                 runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()); waitForIdleSync();
-                check(a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#60E2C1").equals(originalAccent), "Insufficient contrast cannot change saved accent");
+                check(a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#40FF00").equals(originalAccent), "Insufficient contrast cannot change saved accent");
                 runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick()); waitForIdleSync();
-                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#60E2C1").equals(originalAccent), "Cancel preserves saved accent");
+                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#40FF00").equals(originalAccent), "Cancel preserves saved accent");
                 runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
                 runOnMainSync(() -> {
                     android.view.View plane = a.colorPicker.findViewWithTag("picker-plane");

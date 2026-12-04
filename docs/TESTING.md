@@ -1,5 +1,9 @@
 # Validation sur appareil
 
+## Version 1.4.1 — 5 décembre 2026
+
+Icône vectorielle, logo et accent par défaut centralisés sur #40FF00. Compilation, Android Lint, signature APK et 84 contrôles sur le S23 Ultra réussis. Rendu du logo et de l’accent inspecté sur les captures. Release 1.4.1 installée sans désinstallation ; apps de validation retirées.
+
 ## Version 1.4.0 — 5 décembre 2026
 
 84 contrôles réussis sur le S23 Ultra. Cas ajoutés : drapeaux de sélection provoquant le changement effectif de langue, restauration de la page Réglages, interface et palette anglaises, traductions des anciens réseaux français, pluriels anglais, noms des pays et partage, erreurs réseau anglaises, préférence conservée après un nouveau lancement d’Activity, retour au français, conservation des données et de l’accent. Couleur VPN strictement identique à l’accent dans les cinq thèmes et après choix d’une couleur personnalisée. Captures FR/EN inspectées visuellement. Android Lint : aucune erreur bloquante.

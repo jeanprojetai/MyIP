@@ -100,6 +100,7 @@ public final class MainActivity extends Activity {
         if (!isChangingConfigurations()) session.close(); super.onDestroy();
     }
     int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private String defaultAccent() { return String.format(Locale.US, "#%06X", getColor(R.color.brand_accent) & 0xFFFFFF); }
     private void palette() {
         String theme = session.prefs.getString("theme", "dark"); light = theme.equals("light");
         setTheme(light ? android.R.style.Theme_Material_Light_NoActionBar : R.style.AppTheme);
@@ -107,8 +108,8 @@ public final class MainActivity extends Activity {
         card = Color.parseColor(light ? "#FFFFFF" : theme.equals("oled") ? "#101212" : theme.equals("night") ? "#1B2036" : "#19252B");
         text = Color.parseColor(light ? "#142B30" : "#EDF5F4"); muted = Color.parseColor(light ? "#52676B" : "#A4B6BC");
         line = Color.parseColor(light ? "#D8E4E5" : "#2D3D44");
-        accent = Color.parseColor(light ? "#08765F" : theme.equals("night") ? "#C1B4FF" : "#60E2C1");
-        if (theme.equals("custom")) try { accent = Color.parseColor(session.prefs.getString("accent", "#60E2C1")); } catch (IllegalArgumentException ignored) { }
+        accent = light ? Color.parseColor("#08765F") : theme.equals("night") ? Color.parseColor("#C1B4FF") : getColor(R.color.brand_accent);
+        if (theme.equals("custom")) try { accent = Color.parseColor(session.prefs.getString("accent", defaultAccent())); } catch (IllegalArgumentException ignored) { }
         vpnColor = accent;
         int darkInk = Color.parseColor("#08251D"); onAccent = contrast(accent, darkInk) >= contrast(accent, Color.WHITE) ? darkInk : Color.WHITE;
     }
@@ -321,7 +322,7 @@ public final class MainActivity extends Activity {
         }
         if (selected.equals("custom")) {
             gap(content, 6);
-            EditText field = new EditText(this); field.setSingleLine(true); field.setTextColor(text); field.setHintTextColor(muted); field.setText(session.prefs.getString("accent", "#60E2C1")); field.setContentDescription(getString(R.string.accent_hex_description));
+            EditText field = new EditText(this); field.setSingleLine(true); field.setTextColor(text); field.setHintTextColor(muted); field.setText(session.prefs.getString("accent", defaultAccent())); field.setContentDescription(getString(R.string.accent_hex_description));
             field.setTag("accent-hex");
             Button picker = button(getString(R.string.choose_color), false, () -> openColorPicker(field)); picker.setTag("open-color-picker"); content.addView(picker, new LinearLayout.LayoutParams(-1, -2)); gap(content, 8);
             paragraph(content, getString(R.string.accent_format));
@@ -332,7 +333,7 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }));
         }
-        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.0")
+        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.1")
             .setMessage(R.string.about_text).setPositiveButton(R.string.close, null).show()));
     }
     void changeLanguage(String code) {
