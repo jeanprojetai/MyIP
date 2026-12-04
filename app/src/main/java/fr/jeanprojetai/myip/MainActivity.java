@@ -40,6 +40,8 @@ public final class MainActivity extends Activity {
     ScrollView scroll;
     ListView historyList;
     TextView networkStatus;
+    AlertDialog colorDialog;
+    AccentPicker colorPicker;
     String page = "check", renderedPage = "", historyQuery = "";
     private final Map<String, Integer> scrollPositions = new HashMap<>();
     int bg, card, text, muted, accent, line, onAccent;
@@ -84,6 +86,7 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy() {
+        if (colorDialog != null) colorDialog.dismiss();
         session.cm.unregisterNetworkCallback(callback); session.listener = null;
         if (!isChangingConfigurations()) session.close(); super.onDestroy();
     }
@@ -222,10 +225,14 @@ public final class MainActivity extends Activity {
     }
     final class HistoryAdapter extends BaseAdapter {
         final List<IpResult> all, visible = new ArrayList<>(); final TextView count;
+        final List<Integer> numbers = new ArrayList<>();
         HistoryAdapter(List<IpResult> all, TextView count) { this.all = all; this.count = count; }
         void filter(String query) {
-            String q = query.trim().toLowerCase(Locale.ROOT); visible.clear();
-            for (IpResult r : all) if (q.isEmpty() || (r.ip + " " + r.city + " " + r.region + " " + r.countryLabel() + " " + r.isp).toLowerCase(Locale.ROOT).contains(q)) visible.add(r);
+            String q = query.trim().toLowerCase(Locale.ROOT); visible.clear(); numbers.clear();
+            for (int i = 0; i < all.size(); i++) {
+                IpResult r = all.get(i);
+                if (q.isEmpty() || (r.ip + " " + r.city + " " + r.region + " " + r.countryLabel() + " " + r.isp).toLowerCase(Locale.ROOT).contains(q)) { visible.add(r); numbers.add(i + 1); }
+            }
             count.setText(visible.size() + " / " + all.size() + " · max. " + HistoryStore.LIMIT); notifyDataSetChanged();
         }
         @Override public int getCount() { return visible.size(); }
@@ -234,12 +241,15 @@ public final class MainActivity extends Activity {
         @Override public View getView(int position, View recycled, ViewGroup parent) {
             LinearLayout row;
             if (recycled == null) {
-                row = vertical(); row.setPadding(dp(4), dp(10), dp(4), dp(10)); row.setMinimumHeight(dp(64));
-                TextView ip = label("", 16, text, true); ip.setTypeface(Typeface.MONOSPACE); row.addView(ip);
-                TextView meta = label("", 12, muted, false); meta.setPadding(0, dp(4), 0, 0); row.addView(meta);
+                row = new LinearLayout(MainActivity.this); row.setPadding(dp(4), dp(10), dp(4), dp(10)); row.setMinimumHeight(dp(64)); row.setGravity(Gravity.CENTER_VERTICAL);
+                TextView number = label("", 12, muted, false); number.setTag("entry-number"); row.addView(number, new LinearLayout.LayoutParams(dp(48), -2));
+                LinearLayout entry = vertical(); row.addView(entry, new LinearLayout.LayoutParams(0, -2, 1));
+                TextView ip = label("", 16, text, true); ip.setTypeface(Typeface.MONOSPACE); entry.addView(ip);
+                TextView meta = label("", 12, muted, false); meta.setPadding(0, dp(4), 0, 0); entry.addView(meta);
             } else row = (LinearLayout) recycled;
-            IpResult r = getItem(position); ((TextView) row.getChildAt(0)).setText(r.ip);
-            ((TextView) row.getChildAt(1)).setText(date(r.timestamp) + " · " + (r.city.isEmpty() ? empty(r.countryLabel()) : r.city) + (r.vpn ? " · VPN" : "")); return row;
+            IpResult r = getItem(position); ((TextView) row.getChildAt(0)).setText("#" + numbers.get(position));
+            LinearLayout entry = (LinearLayout) row.getChildAt(1); ((TextView) entry.getChildAt(0)).setText(r.ip);
+            ((TextView) entry.getChildAt(1)).setText(date(r.timestamp) + " · " + (r.city.isEmpty() ? empty(r.countryLabel()) : r.city) + (r.vpn ? " · VPN" : "")); return row;
         }
     }
     private void historyDetails(IpResult r) {
@@ -264,8 +274,11 @@ public final class MainActivity extends Activity {
             choice.setTag("theme-" + key); content.addView(choice, new LinearLayout.LayoutParams(-1, -2)); gap(content, 8);
         }
         if (selected.equals("custom")) {
-            gap(content, 6); paragraph(content, "Accent · #RRGGBB");
+            gap(content, 6);
             EditText field = new EditText(this); field.setSingleLine(true); field.setTextColor(text); field.setHintTextColor(muted); field.setText(session.prefs.getString("accent", "#60E2C1")); field.setContentDescription("Couleur d’accent hexadécimale");
+            field.setTag("accent-hex");
+            Button picker = button("Choisir une couleur", false, () -> openColorPicker(field)); picker.setTag("open-color-picker"); content.addView(picker, new LinearLayout.LayoutParams(-1, -2)); gap(content, 8);
+            paragraph(content, "Accent · #RRGGBB");
             field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS); content.addView(field); gap(content, 8);
             content.addView(button("Appliquer", true, () -> {
                 String value = field.getText().toString().trim(); if (!value.matches("#[0-9a-fA-F]{6}")) { field.setError("Format : #RRGGBB"); return; }
@@ -273,9 +286,20 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }));
         }
-        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.1.1")
+        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.2.0")
             .setMessage("Sources HTTPS : ipwho.is → ipapi.co → ipify (IP seule). Ces services reçoivent l’IP et appliquent leurs quotas et politiques.\n\nLocalisation IP approximative, sans GPS. VPN : état déclaré par Android, sans garantie de routage. Durée de recherche, pas un ping.\n\nHistorique local : 1 000 entrées maximum, sauvegarde et transfert Android désactivés. Carte et partage transmettent la mesure à l’application choisie.")
             .setPositiveButton("Fermer", null).show()));
+    }
+    private void openColorPicker(EditText field) {
+        String current = field.getText().toString().trim(); int initial = current.matches("#[0-9a-fA-F]{6}") ? Color.parseColor(current) : accent;
+        colorPicker = new AccentPicker(this, initial, text);
+        ScrollView container = new ScrollView(this); container.addView(colorPicker);
+        colorDialog = new AlertDialog.Builder(this).setTitle("Couleur d’accent").setView(container).setNegativeButton("Annuler", null).setPositiveButton("Appliquer", null).create();
+        colorDialog.setOnShowListener(d -> colorDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (contrast(colorPicker.color(), bg) < 3.0) { colorPicker.setError("Contraste insuffisant"); return; }
+            session.prefs.edit().putString("accent", colorPicker.hex()).apply(); colorDialog.dismiss(); render();
+        }));
+        colorDialog.show();
     }
     static double contrast(int a, int b) { double x = Color.luminance(a), y = Color.luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }

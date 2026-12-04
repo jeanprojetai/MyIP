@@ -21,9 +21,12 @@ public final class SmokeInstrumentation extends Instrumentation {
     private void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); checks++; }
     private JSONObject json(String s) throws Exception { return new JSONObject(s); }
     private void capture(MainActivity a, String name) {
+        captureView(a, a.root, name);
+    }
+    private void captureView(MainActivity a, android.view.View view, String name) {
         runOnMainSync(() -> {
-            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(a.root.getWidth(), a.root.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-            a.root.draw(new android.graphics.Canvas(b));
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            view.draw(new android.graphics.Canvas(b));
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(a.getExternalFilesDir(null), "preview-" + name + ".png"))) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); }
             catch (Exception e) { throw new RuntimeException(e); } finally { b.recycle(); }
         });
@@ -88,11 +91,35 @@ public final class SmokeInstrumentation extends Instrumentation {
             MainActivity a = activity;
             String originalTheme = a.session.prefs.getString("theme", "dark");
             String originalHistory = a.session.prefs.getString("history", "[]");
+            String originalAccent = a.session.prefs.getString("accent", "#60E2C1");
             try {
                 for (String theme : new String[]{"light", "dark", "oled", "night", "custom"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.page = "themes"; a.render(); }); waitForIdleSync();
                     check(a.root.findViewWithTag("theme-" + theme) != null, "Theme rendered: " + theme);
                 }
+                runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
+                check(a.colorDialog.isShowing(), "Color picker opens from custom theme");
+                runOnMainSync(() -> { a.colorPicker.hue.setProgress(240); a.colorPicker.saturation.setProgress(100); a.colorPicker.brightness.setProgress(100); }); waitForIdleSync();
+                check(a.colorPicker.hex().equals("#0000FF"), "HSV sliders update selected color");
+                runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()); waitForIdleSync();
+                check(a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#60E2C1").equals(originalAccent), "Insufficient contrast cannot change saved accent");
+                runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick()); waitForIdleSync();
+                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#60E2C1").equals(originalAccent), "Cancel preserves saved accent");
+                runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
+                runOnMainSync(() -> {
+                    android.view.View plane = a.colorPicker.findViewWithTag("picker-plane");
+                    android.view.MotionEvent down = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, -40, plane.getHeight() + 40, 0);
+                    plane.dispatchTouchEvent(down); down.recycle();
+                    check(a.colorPicker.hex().equals("#000000"), "Palette touch clamps to dark corner");
+                    android.view.MotionEvent up = android.view.MotionEvent.obtain(0, 1, android.view.MotionEvent.ACTION_UP, plane.getWidth() + 40, -40, 0);
+                    plane.dispatchTouchEvent(up); up.recycle();
+                    a.colorPicker.hue.setProgress(60);
+                }); waitForIdleSync();
+                check(a.colorPicker.hex().equals("#FFFF00"), "Palette touch updates saturation and brightness");
+                captureView(a, a.colorDialog.getWindow().getDecorView(), "picker");
+                runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()); waitForIdleSync();
+                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "").equals("#FFFF00") && ((android.widget.EditText) a.root.findViewWithTag("accent-hex")).getText().toString().equals("#FFFF00"), "Apply saves color and synchronizes hex input");
+                capture(a, "custom");
                 for (String theme : new String[]{"dark", "light", "oled", "night"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.session.result = ipv4; a.page = "check"; a.render(); });
                     waitForIdleSync();
@@ -100,9 +127,17 @@ public final class SmokeInstrumentation extends Instrumentation {
                 }
                 runOnMainSync(() -> { a.session.history.save(items); a.page = "history"; a.render(); }); waitForIdleSync();
                 check(a.historyList.getCount() == 1000 && a.historyList.getChildCount() < 40, "1000 entries rendered with recycled visible rows only");
+                check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("#1"), "Newest history row is numbered 1");
+                runOnMainSync(() -> {
+                    MainActivity.HistoryAdapter adapter = (MainActivity.HistoryAdapter) a.historyList.getAdapter();
+                    android.view.View recycled = adapter.getView(500, null, a.historyList);
+                    adapter.getView(999, recycled, a.historyList);
+                    check(((android.widget.TextView) recycled.findViewWithTag("entry-number")).getText().toString().equals("#1000"), "Recycled history row updates its number");
+                });
                 capture(a, "history");
                 runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("UniqueCity")); waitForIdleSync();
                 check(a.historyList.getCount() == 1, "History search filters 1000 records");
+                check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("#501"), "Search keeps original row number");
                 runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("no-match-fixture")); waitForIdleSync();
                 check(a.historyList.getCount() == 0, "Empty search results handled");
                 IpResult tall = IpResult.restore(ipv4.toJson());
@@ -115,7 +150,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(y[0] > 0 && a.root == rootBefore[0] && a.scroll.getScrollY() == y[0], "50 network notifications preserve view tree and scroll");
                 runOnMainSync(a::render); waitForIdleSync();
                 check(a.scroll.getScrollY() == y[0], "Result redraw preserves scroll");
-            } finally { runOnMainSync(() -> { a.session.prefs.edit().putString("theme", originalTheme).putString("history", originalHistory).commit(); a.session.result = null; a.render(); }); }
+            } finally { runOnMainSync(() -> { if (a.colorDialog != null) a.colorDialog.dismiss(); a.session.prefs.edit().putString("theme", originalTheme).putString("accent", originalAccent).putString("history", originalHistory).commit(); a.session.result = null; a.render(); }); }
             result.putString("stream", "PASS: " + checks + " checks (network errors, external apps, scroll regression, 1000-entry history, parsing, themes)\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable e) { result.putString("stream", "FAIL after " + checks + " checks: " + e + "\n" + android.util.Log.getStackTraceString(e)); finish(Activity.RESULT_CANCELED, result); }

@@ -1,5 +1,11 @@
 # Validation du 4 décembre 2026
 
+## Version 1.2.0
+
+47 contrôles réussis sur le S23 Ultra : suite précédente, numérotation initiale et actualisation des numéros des lignes recyclées, numérotation conservée après recherche, ouverture de la palette, sélection par curseurs et par toucher, limites de la palette, refus d’une couleur au contraste insuffisant, annulation sans modification, application enregistrée et synchronisation du champ hexadécimal. Captures de la palette et de l’historique numéroté inspectées visuellement.
+
+Release 1.2.0 installée sans désinstallation, puis version et ouverture du sélecteur vérifiées sur l’app principale. Le sélecteur reprend la couleur existante ; annulation sans modification. Les deux apps de validation ont été retirées.
+
 ## Version 1.1.1
 
 Compilation, Android Lint et 37 contrôles sur le S23 Ultra réussis. Captures inspectées : switch « Enregistrer » adjacent au libellé et séparé d’« Effacer », bouton « Tester » agrandi et en gras. Mise à jour release 1.1.1 installée sans désinstallation. Confirmation « 4 entrées » vérifiée sur l’historique existant puis annulée, sans suppression de données.
