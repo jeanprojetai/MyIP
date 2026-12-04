@@ -7,6 +7,8 @@
 
 ## Fonctionnalités
 
+**[Télécharger MyIP 1.0.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.0.0)** · Android 8.0+ · environ 34 Ko
+
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.
 - Localisation **approximative de l’IP**, sans GPS ; ouverture dans une application de carte.
