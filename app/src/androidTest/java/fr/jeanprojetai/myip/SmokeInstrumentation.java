@@ -127,17 +127,17 @@ public final class SmokeInstrumentation extends Instrumentation {
                 }
                 runOnMainSync(() -> { a.session.history.save(items); a.page = "history"; a.render(); }); waitForIdleSync();
                 check(a.historyList.getCount() == 1000 && a.historyList.getChildCount() < 40, "1000 entries rendered with recycled visible rows only");
-                check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("#1"), "Newest history row is numbered 1");
+                check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("1"), "Newest history row is numbered 1");
                 runOnMainSync(() -> {
                     MainActivity.HistoryAdapter adapter = (MainActivity.HistoryAdapter) a.historyList.getAdapter();
                     android.view.View recycled = adapter.getView(500, null, a.historyList);
                     adapter.getView(999, recycled, a.historyList);
-                    check(((android.widget.TextView) recycled.findViewWithTag("entry-number")).getText().toString().equals("#1000"), "Recycled history row updates its number");
+                    check(((android.widget.TextView) recycled.findViewWithTag("entry-number")).getText().toString().equals("1000"), "Recycled history row updates its number");
                 });
                 capture(a, "history");
                 runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("UniqueCity")); waitForIdleSync();
                 check(a.historyList.getCount() == 1, "History search filters 1000 records");
-                check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("#501"), "Search keeps original row number");
+                check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("501"), "Search keeps original row number");
                 runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("no-match-fixture")); waitForIdleSync();
                 check(a.historyList.getCount() == 0, "Empty search results handled");
                 IpResult tall = IpResult.restore(ipv4.toJson());

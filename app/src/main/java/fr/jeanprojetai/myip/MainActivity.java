@@ -247,7 +247,7 @@ public final class MainActivity extends Activity {
                 TextView ip = label("", 16, text, true); ip.setTypeface(Typeface.MONOSPACE); entry.addView(ip);
                 TextView meta = label("", 12, muted, false); meta.setPadding(0, dp(4), 0, 0); entry.addView(meta);
             } else row = (LinearLayout) recycled;
-            IpResult r = getItem(position); ((TextView) row.getChildAt(0)).setText("#" + numbers.get(position));
+            IpResult r = getItem(position); ((TextView) row.getChildAt(0)).setText(String.valueOf(numbers.get(position)));
             LinearLayout entry = (LinearLayout) row.getChildAt(1); ((TextView) entry.getChildAt(0)).setText(r.ip);
             ((TextView) entry.getChildAt(1)).setText(date(r.timestamp) + " · " + (r.city.isEmpty() ? empty(r.countryLabel()) : r.city) + (r.vpn ? " · VPN" : "")); return row;
         }
@@ -286,7 +286,7 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }));
         }
-        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.2.0")
+        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.2.1")
             .setMessage("Sources HTTPS : ipwho.is → ipapi.co → ipify (IP seule). Ces services reçoivent l’IP et appliquent leurs quotas et politiques.\n\nLocalisation IP approximative, sans GPS. VPN : état déclaré par Android, sans garantie de routage. Durée de recherche, pas un ping.\n\nHistorique local : 1 000 entrées maximum, sauvegarde et transfert Android désactivés. Carte et partage transmettent la mesure à l’application choisie.")
             .setPositiveButton("Fermer", null).show()));
     }

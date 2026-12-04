@@ -9,14 +9,14 @@
 
 ## Fonctionnalités
 
-**[Télécharger MyIP 1.2.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.2.0)** · Android 8.0+
+**[Télécharger MyIP 1.2.1 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.2.1)** · Android 8.0+
 
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.
 - Localisation **approximative de l’IP**, sans GPS ; ouverture dans une application de carte.
 - Copie de l’IP et partage de la mesure.
 - Type de connexion et VPN déclaré par Android, sans garantie sur le routage de tout le trafic.
-- Historique privé limité à 1 000 entrées : lignes compactes numérotées de la plus récente (#1) à la plus ancienne, recherche IP/ville/opérateur conservant les numéros de la liste complète, défilement rapide, suppression individuelle ou complète, enregistrement désactivable. La numérotation suit le classement et se recalcule après ajout ou suppression.
+- Historique privé limité à 1 000 entrées : lignes compactes numérotées de la plus récente (1) à la plus ancienne, recherche IP/ville/opérateur conservant les numéros de la liste complète, défilement rapide, suppression individuelle ou complète, enregistrement désactivable. La numérotation suit le classement et se recalcule après ajout ou suppression.
 - Cinq thèmes : clair, sombre, OLED noir pur, nuit et accent personnalisé avec palette tactile, aperçu, curseurs de teinte/saturation/luminosité, saisie hexadécimale et validation du contraste.
 - Recherche hors du fil d’interface, service de secours, gestion des erreurs, du mode hors ligne et des changements de réseau. Délai total maximal de 20 secondes ; conservation du test en cours lors d’une rotation.
 - Icône adaptative vectorielle, variante monochrome pour les icônes thématiques Android.

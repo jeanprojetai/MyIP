@@ -1,5 +1,9 @@
 # Validation du 4 décembre 2026
 
+## Version 1.2.1
+
+Numérotation sans préfixe vérifiée sur les lignes initiales, recyclées et filtrées. Compilation, Android Lint et 47 contrôles sur le S23 Ultra réussis. Release 1.2.1 installée en mise à jour sans désinstallation ; apps de validation retirées.
+
 ## Version 1.2.0
 
 47 contrôles réussis sur le S23 Ultra : suite précédente, numérotation initiale et actualisation des numéros des lignes recyclées, numérotation conservée après recherche, ouverture de la palette, sélection par curseurs et par toucher, limites de la palette, refus d’une couleur au contraste insuffisant, annulation sans modification, application enregistrée et synchronisation du champ hexadécimal. Captures de la palette et de l’historique numéroté inspectées visuellement.
