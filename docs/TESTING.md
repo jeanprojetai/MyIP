@@ -1,4 +1,10 @@
-# Validation du 4 décembre 2026
+# Validation sur appareil
+
+## Version 1.3.0 — 5 décembre 2026
+
+66 contrôles réussis sur le S23 Ultra. Ajouts vérifiés : adresses IPv4/IPv6 locales triées et dédupliquées, exclusion des adresses non attribuées/boucle locale/multicast, portée d’interface des IPv6 de lien local, seules passerelles unicast par défaut de l’interface active retenues, absence de passerelle sur un tunnel direct, cas hors ligne et IPv6 seul. Vérifications UI : adresses visibles sans lancer de recherche publique, effacement des anciennes adresses à la déconnexion, actualisation sans retour en haut, contraste VPN dans les cinq thèmes, couleur et libellé VPN conservés au stockage, styles correctement réinitialisés lors du recyclage des lignes. Captures de démonstration inspectées visuellement, sans aucune adresse réelle du téléphone. Android Lint : aucune erreur bloquante.
+
+Release 1.3.0 installée en mise à jour sans désinstallation. Sur le réseau Wi-Fi réel du téléphone, l’IPv4 et la passerelle affichées ont été comparées à `ip addr` et aux routes Android : correspondance confirmée pour les deux. Les valeurs réelles restent exclues du dépôt. Les apps de validation ont été retirées.
 
 ## Version 1.2.1
 

@@ -5,17 +5,19 @@
 <p align="center"><img src="docs/preview-dark.png" width="240" alt="Thème sombre" /> <img src="docs/preview-light.png" width="240" alt="Thème clair" /> <img src="docs/preview-history.png" width="240" alt="Historique compact de 1 000 entrées" /></p>
 <p align="center"><em>Données de démonstration fictives.</em></p>
 
-[Sélecteur de couleur](docs/preview-picker.png) · [Thème personnalisé](docs/preview-custom.png)
+[Sélecteur de couleur](docs/preview-picker.png) · [Thème personnalisé](docs/preview-custom.png) · [Réseau actif](docs/preview-local-network.png)
 
 ## Fonctionnalités
 
-**[Télécharger MyIP 1.2.1 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.2.1)** · Android 8.0+
+**[Télécharger MyIP 1.3.0 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.3.0)** · Android 8.0+
 
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.
 - Localisation **approximative de l’IP**, sans GPS ; ouverture dans une application de carte.
 - Copie de l’IP et partage de la mesure.
 - Type de connexion et VPN déclaré par Android, sans garantie sur le routage de tout le trafic.
+- Réseau actif : adresses locales IPv4/IPv6, interface et passerelles par défaut lorsqu’elles sont fournies par Android. Copie individuelle, lecture locale sans test Internet ni permission supplémentaire. Un VPN affiche les adresses de son tunnel ; une passerelle absente n’est pas remplacée par une valeur supposée.
+- Historique : entrées VPN en orange, avec libellé VPN conservé et contraste adapté aux thèmes clair et sombre.
 - Historique privé limité à 1 000 entrées : lignes compactes numérotées de la plus récente (1) à la plus ancienne, recherche IP/ville/opérateur conservant les numéros de la liste complète, défilement rapide, suppression individuelle ou complète, enregistrement désactivable. La numérotation suit le classement et se recalcule après ajout ou suppression.
 - Cinq thèmes : clair, sombre, OLED noir pur, nuit et accent personnalisé avec palette tactile, aperçu, curseurs de teinte/saturation/luminosité, saisie hexadécimale et validation du contraste.
 - Recherche hors du fil d’interface, service de secours, gestion des erreurs, du mode hors ligne et des changements de réseau. Délai total maximal de 20 secondes ; conservation du test en cours lors d’une rotation.
@@ -29,6 +31,8 @@ Aucun test au lancement, aucune permission de localisation, aucun compte, public
 Un appui sur Tester contacte [ipwho.is](https://ipwhois.io/documentation) en HTTPS. En cas d’échec : [ipapi.co](https://ipapi.co/api/), puis [ipify](https://www.ipify.org/) pour l’IP seule. Ces fournisseurs voient l’IP publique et appliquent leurs propres politiques et quotas. Les services gratuits ne garantissent pas leur disponibilité. La géolocalisation peut être incomplète, inexacte ou correspondre à la sortie d’un VPN. Les coordonnées absentes ne sont jamais remplacées par (0, 0).
 
 Les mesures sont stockées dans les préférences privées de l’app ; sauvegardes cloud et transferts Android exclus. Désinstaller l’app efface ses données. Partager et Carte transmettent les informations à l’application choisie. Le temps de recherche affiché inclut les éventuels services de secours : ce n’est pas un ping. Une recherche retourne l’IP de la connexion au fournisseur, pas l’ensemble des adresses de l’appareil.
+
+Le bloc « Réseau actif » est actualisé indépendamment de la dernière mesure publique. Les adresses locales et passerelles ne sont ni enregistrées dans l’historique ni ajoutées au texte de partage de l’IP publique. Elles se copient individuellement. Les routes directement connectées, les routes sans prochain saut et les routes d’une autre interface ne sont pas présentées comme des passerelles. Les adresses IPv6 de lien local conservent leur portée d’interface.
 
 ## Compiler
 
@@ -67,6 +71,7 @@ L’instrumentation sans dépendance vérifie les réponses IPv4/IPv6, les donn�
 - `IpRepository` : transport HTTPS borné et services de secours.
 - `IpResult` : validation, normalisation, sérialisation.
 - `HistoryStore` : historique local borné et récupération des entrées valides.
+- `LocalNetworkInfo` : adresses et passerelles du réseau actif, filtrage des routes, distinction VPN et absence de données.
 
 ## Licence
 

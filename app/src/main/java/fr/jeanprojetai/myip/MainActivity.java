@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
@@ -40,11 +41,13 @@ public final class MainActivity extends Activity {
     ScrollView scroll;
     ListView historyList;
     TextView networkStatus;
+    LinearLayout localContent;
+    private String localFingerprint = "";
     AlertDialog colorDialog;
     AccentPicker colorPicker;
     String page = "check", renderedPage = "", historyQuery = "";
     private final Map<String, Integer> scrollPositions = new HashMap<>();
-    int bg, card, text, muted, accent, line, onAccent;
+    int bg, card, text, muted, accent, line, onAccent, vpnColor;
     boolean light;
     private ConnectivityManager.NetworkCallback callback;
 
@@ -65,6 +68,7 @@ public final class MainActivity extends Activity {
             @Override public void onAvailable(Network n) { changed(); }
             @Override public void onLost(Network n) { changed(); }
             @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { changed(); }
+            @Override public void onLinkPropertiesChanged(Network n, LinkProperties properties) { changed(); }
             void changed() { runOnUiThread(() -> { if (!isDestroyed()) updateNetworkStatus(); }); }
         };
         session.cm.registerDefaultNetworkCallback(callback);
@@ -75,6 +79,7 @@ public final class MainActivity extends Activity {
             String status = session.networkLabel();
             if (!status.contentEquals(networkStatus.getText())) networkStatus.setText(status);
         }
+        updateLocalNetwork();
     }
     private void sessionChanged() { if (page.equals("check") || page.equals("history")) render(); }
     private void saveScroll() { if (scroll != null) scrollPositions.put(renderedPage, scroll.getScrollY()); }
@@ -98,6 +103,7 @@ public final class MainActivity extends Activity {
         card = Color.parseColor(light ? "#FFFFFF" : theme.equals("oled") ? "#101212" : theme.equals("night") ? "#1B2036" : "#19252B");
         text = Color.parseColor(light ? "#142B30" : "#EDF5F4"); muted = Color.parseColor(light ? "#52676B" : "#A4B6BC");
         line = Color.parseColor(light ? "#D8E4E5" : "#2D3D44");
+        vpnColor = Color.parseColor(light ? "#97540B" : "#F9C97A");
         accent = Color.parseColor(light ? "#08765F" : theme.equals("night") ? "#C1B4FF" : "#60E2C1");
         if (theme.equals("custom")) try { accent = Color.parseColor(session.prefs.getString("accent", "#60E2C1")); } catch (IllegalArgumentException ignored) { }
         int darkInk = Color.parseColor("#08251D"); onAccent = contrast(accent, darkInk) >= contrast(accent, Color.WHITE) ? darkInk : Color.WHITE;
@@ -126,7 +132,7 @@ public final class MainActivity extends Activity {
         saveScroll();
         int first = historyList == null ? 0 : historyList.getFirstVisiblePosition();
         int top = historyList == null || historyList.getChildCount() == 0 ? 0 : historyList.getChildAt(0).getTop();
-        scroll = null; historyList = null; networkStatus = null; palette();
+        scroll = null; historyList = null; networkStatus = null; localContent = null; localFingerprint = ""; palette();
         getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg);
         getWindow().getDecorView().setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         root = vertical(); root.setBackgroundColor(bg);
@@ -173,17 +179,43 @@ public final class MainActivity extends Activity {
             gap(content, 10); TextView error = label(session.error, 14, text, false); error.setTag("error"); content.addView(error);
             if (r != null) paragraph(content, "Dernière mesure conservée.");
         }
-        if (r == null) return;
-        gap(content, 10); LinearLayout actions = new LinearLayout(this);
-        Button copy = button("Copier", false, () -> copy(r.ip)), share = button("Partager", false, () -> share(r));
-        LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, -2, 1); a.setMargins(0, 0, dp(4), 0); actions.addView(copy, a);
-        LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(0, -2, 1); b.setMargins(dp(4), 0, 0, 0); actions.addView(share, b); content.addView(actions);
+        if (r != null) {
+            gap(content, 10); LinearLayout actions = new LinearLayout(this);
+            Button copy = button("Copier", false, () -> copy(r.ip)), share = button("Partager", false, () -> share(r));
+            LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, -2, 1); a.setMargins(0, 0, dp(4), 0); actions.addView(copy, a);
+            LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(0, -2, 1); b.setMargins(dp(4), 0, 0, 0); actions.addView(share, b); content.addView(actions);
+        }
+        if (r == null) { gap(content, 12); localDetails(panel(content)); return; }
         gap(content, 12); LinearLayout location = panel(content); location.addView(label("Localisation IP · approximative", 13, muted, false)); gap(location, 8);
         location.addView(label(r.place(), 20, text, true)); if (!r.countryLabel().isEmpty()) { gap(location, 4); location.addView(label(r.countryLabel(), 15, text, false)); }
         if (r.hasLocation()) { gap(location, 8); paragraph(location, String.format(Locale.US, "%.4f, %.4f", r.latitude, r.longitude)); gap(location, 10); location.addView(button("Carte", false, () -> map(r))); }
         gap(content, 12); LinearLayout details = panel(content); details.addView(label("Détails du réseau", 17, text, true)); gap(details, 10);
         detail(details, "Opérateur", empty(r.isp)); detail(details, "ASN", empty(r.asn)); detail(details, "Connexion", empty(r.network));
         detail(details, "Fuseau", empty(r.timezone)); detail(details, "Recherche", String.format(Locale.FRENCH, "%.2f s", r.elapsed / 1000.0)); detail(details, "Source", r.source);
+        gap(details, 12); localDetails(details);
+    }
+    private void localDetails(LinearLayout parent) {
+        parent.addView(label("Réseau actif", 17, text, true)); gap(parent, 8);
+        localContent = vertical(); localContent.setTag("local-network"); parent.addView(localContent); updateLocalNetwork();
+    }
+    void updateLocalNetwork() {
+        if (localContent == null) return;
+        LocalNetworkInfo info = session.localInfoSource.get(); String fingerprint = info.fingerprint();
+        if (fingerprint.equals(localFingerprint)) return;
+        localFingerprint = fingerprint; localContent.removeAllViews();
+        detail(localContent, "Connexion", info.network);
+        if (!info.iface.isEmpty()) detail(localContent, "Interface", info.iface);
+        if (info.addresses.isEmpty()) detail(localContent, "IP locale", "Non disponible");
+        for (LocalNetworkInfo.Address address : info.addresses) localAddress(address);
+        if (info.gateways.isEmpty()) detail(localContent, "Passerelle", "Non fournie");
+        for (LocalNetworkInfo.Address address : info.gateways) localAddress(address);
+    }
+    private void localAddress(LocalNetworkInfo.Address address) {
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setMinimumHeight(dp(48));
+        row.addView(label(address.label, 12, muted, false), new LinearLayout.LayoutParams(dp(86), -2));
+        TextView value = label(address.value, 13, text, false); value.setTypeface(Typeface.MONOSPACE); value.setTextIsSelectable(true); row.addView(value, new LinearLayout.LayoutParams(0, -2, 1));
+        Button copy = button("⧉", false, () -> copy(address.value)); copy.setTextSize(18); copy.setContentDescription("Copier " + address.label.replace('\n', ' ') + " " + address.value);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(48), dp(48)); params.setMargins(dp(8), 0, 0, 0); row.addView(copy, params); localContent.addView(row);
     }
     private String empty(String s) { return s.isEmpty() ? "—" : s; }
     private void detail(LinearLayout parent, String title, String value) {
@@ -248,8 +280,10 @@ public final class MainActivity extends Activity {
                 TextView meta = label("", 12, muted, false); meta.setPadding(0, dp(4), 0, 0); entry.addView(meta);
             } else row = (LinearLayout) recycled;
             IpResult r = getItem(position); ((TextView) row.getChildAt(0)).setText(String.valueOf(numbers.get(position)));
-            LinearLayout entry = (LinearLayout) row.getChildAt(1); ((TextView) entry.getChildAt(0)).setText(r.ip);
-            ((TextView) entry.getChildAt(1)).setText(date(r.timestamp) + " · " + (r.city.isEmpty() ? empty(r.countryLabel()) : r.city) + (r.vpn ? " · VPN" : "")); return row;
+            ((TextView) row.getChildAt(0)).setTextColor(r.vpn ? vpnColor : muted);
+            LinearLayout entry = (LinearLayout) row.getChildAt(1); TextView ip = (TextView) entry.getChildAt(0), meta = (TextView) entry.getChildAt(1);
+            ip.setText(r.ip); ip.setTextColor(r.vpn ? vpnColor : text); meta.setTextColor(r.vpn ? vpnColor : muted);
+            meta.setText(date(r.timestamp) + " · " + (r.city.isEmpty() ? empty(r.countryLabel()) : r.city) + (r.vpn ? " · VPN" : "")); return row;
         }
     }
     private void historyDetails(IpResult r) {
@@ -286,7 +320,7 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }));
         }
-        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.2.1")
+        gap(content, 16); content.addView(button("À propos", false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.3.0")
             .setMessage("Sources HTTPS : ipwho.is → ipapi.co → ipify (IP seule). Ces services reçoivent l’IP et appliquent leurs quotas et politiques.\n\nLocalisation IP approximative, sans GPS. VPN : état déclaré par Android, sans garantie de routage. Durée de recherche, pas un ping.\n\nHistorique local : 1 000 entrées maximum, sauvegarde et transfert Android désactivés. Carte et partage transmettent la mesure à l’application choisie.")
             .setPositiveButton("Fermer", null).show()));
     }

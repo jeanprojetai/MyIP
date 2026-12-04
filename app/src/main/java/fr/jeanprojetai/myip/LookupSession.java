@@ -20,6 +20,7 @@ final class LookupSession {
     final ConnectivityManager cm;
     final SharedPreferences prefs;
     final HistoryStore history;
+    Supplier<LocalNetworkInfo> localInfoSource;
     Runnable listener;
     IpResult result;
     String error = "";
@@ -36,6 +37,7 @@ final class LookupSession {
     LookupSession(Context context, IpRepository repository, Supplier<String> networkSignature, long timeoutMillis) {
         this.repository = repository; this.networkSignature = networkSignature; this.timeoutMillis = timeoutMillis;
         cm = context.getSystemService(ConnectivityManager.class);
+        localInfoSource = () -> LocalNetworkInfo.capture(cm);
         prefs = context.getSharedPreferences("myip", Context.MODE_PRIVATE);
         history = new HistoryStore(prefs);
     }

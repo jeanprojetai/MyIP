@@ -9,6 +9,9 @@ import android.os.Bundle;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
+import java.util.Collections;
+import java.net.InetAddress;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
@@ -20,6 +23,10 @@ public final class SmokeInstrumentation extends Instrumentation {
     private int checks;
     private void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); checks++; }
     private JSONObject json(String s) throws Exception { return new JSONObject(s); }
+    private InetAddress ip(String value) throws Exception { return InetAddress.getByName(value); }
+    private boolean shows(android.view.View root, String text) {
+        ArrayList<android.view.View> matches = new ArrayList<>(); root.findViewsWithText(matches, text, android.view.View.FIND_VIEWS_WITH_TEXT); return !matches.isEmpty();
+    }
     private void capture(MainActivity a, String name) {
         captureView(a, a.root, name);
     }
@@ -79,10 +86,27 @@ public final class SmokeInstrumentation extends Instrumentation {
             check(!ExternalActions.map(ipv6, intent -> { throw new AssertionError("No coordinates must not launch map"); }), "Missing coordinates handled");
             check(!ExternalActions.share(ipv4, intent -> { throw new android.content.ActivityNotFoundException(); }), "Missing share handler handled");
             check(!ExternalActions.share(ipv4, intent -> { throw new SecurityException(); }), "Blocked share handler handled");
+            List<InetAddress> localIps = Arrays.asList(ip("192.0.2.10"), ip("2001:db8::10"), ip("fe80::10"), ip("192.0.2.10"), ip("0.0.0.0"), ip("127.0.0.1"), ip("ff02::1"));
+            List<LocalNetworkInfo.NextHop> localRoutes = Arrays.asList(
+                new LocalNetworkInfo.NextHop(ip("192.0.2.1"), "wlan0", true, true), new LocalNetworkInfo.NextHop(ip("fe80::1"), "wlan0", true, true),
+                new LocalNetworkInfo.NextHop(ip("192.0.2.1"), "wlan0", true, true), new LocalNetworkInfo.NextHop(ip("192.0.2.253"), "wlan0", false, true),
+                new LocalNetworkInfo.NextHop(ip("0.0.0.0"), "wlan0", true, true), new LocalNetworkInfo.NextHop(null, "wlan0", true, true),
+                new LocalNetworkInfo.NextHop(ip("192.0.2.252"), "wlan0", true, false), new LocalNetworkInfo.NextHop(ip("192.0.2.254"), "eth0", true, true));
+            LocalNetworkInfo wifi = LocalNetworkInfo.create("Wi-Fi", "wlan0", false, localIps, localRoutes);
+            check(wifi.addresses.size() == 3, "Local IPv4/IPv6 deduplicated; unspecified, loopback and multicast excluded");
+            check(wifi.addresses.get(0).value.equals("192.0.2.10") && wifi.addresses.get(2).value.endsWith("%wlan0"), "IPv4 first and link-local IPv6 carries interface scope");
+            check(wifi.gateways.size() == 2 && wifi.gateways.get(0).value.equals("192.0.2.1") && wifi.gateways.get(1).value.endsWith("%wlan0"), "Only unicast default gateways on active interface retained");
+            List<InetAddress> reordered = new ArrayList<>(localIps); Collections.reverse(reordered);
+            check(wifi.fingerprint().equals(LocalNetworkInfo.create("Wi-Fi", "wlan0", false, reordered, localRoutes).fingerprint()), "Address ordering cannot trigger unnecessary UI rebuild");
+            LocalNetworkInfo tunnel = LocalNetworkInfo.create("VPN", "tun0", true, Collections.singletonList(ip("10.8.0.2")), Collections.singletonList(new LocalNetworkInfo.NextHop(ip("0.0.0.0"), "tun0", true, true)));
+            check(tunnel.vpn && tunnel.iface.equals("tun0") && tunnel.gateways.isEmpty(), "VPN tunnel is identified without inventing a physical gateway");
+            check(LocalNetworkInfo.empty("Hors ligne").addresses.isEmpty() && LocalNetworkInfo.empty("Hors ligne").gateways.isEmpty(), "No local addresses or gateway invented offline");
+            check(LocalNetworkInfo.create("Réseau", null, false, Collections.singletonList(ip("2001:db8::10")), Collections.emptyList()).addresses.size() == 1, "IPv6-only network and unknown interface handled");
             HistoryStore store = new HistoryStore(prefs); store.clear();
             List<IpResult> items = new ArrayList<>();
-            for (int i = 0; i < 1005; i++) { IpResult r = IpResult.parse(json("{\"ip\":\"203.0.113.8\"}"), "fixture"); r.timestamp = ipv4.timestamp - i * 60000L; r.city = i == 500 ? "UniqueCity" : "Paris"; items.add(r); }
+            for (int i = 0; i < 1005; i++) { IpResult r = IpResult.parse(json("{\"ip\":\"203.0.113.8\"}"), "fixture"); r.timestamp = ipv4.timestamp - i * 60000L; r.city = i == 500 ? "UniqueCity" : "Paris"; r.vpn = i % 3 == 0; r.network = r.vpn ? "Wi-Fi · VPN actif" : "Wi-Fi"; items.add(r); }
             check(store.save(items) && store.read().size() == 1000, "History bounded at 1000");
+            check(store.read().get(0).vpn && !store.read().get(1).vpn, "History keeps the VPN state observed at test time");
             check(store.remove(items.get(0).timestamp) && store.read().size() == 999, "Individual deletion");
             check(store.clear() && store.read().isEmpty(), "Clear history");
             prefs.edit().putString("history", "[{\"ip\":\"broken\"}," + ipv4.toJson() + "]").commit();
@@ -92,10 +116,13 @@ public final class SmokeInstrumentation extends Instrumentation {
             String originalTheme = a.session.prefs.getString("theme", "dark");
             String originalHistory = a.session.prefs.getString("history", "[]");
             String originalAccent = a.session.prefs.getString("accent", "#60E2C1");
+            Supplier<LocalNetworkInfo> originalLocal = a.session.localInfoSource;
             try {
+                runOnMainSync(() -> a.session.localInfoSource = () -> wifi);
                 for (String theme : new String[]{"light", "dark", "oled", "night", "custom"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.page = "themes"; a.render(); }); waitForIdleSync();
                     check(a.root.findViewWithTag("theme-" + theme) != null, "Theme rendered: " + theme);
+                    check(MainActivity.contrast(a.vpnColor, a.bg) >= 4.5, "VPN color readable in theme: " + theme);
                 }
                 runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
                 check(a.colorDialog.isShowing(), "Color picker opens from custom theme");
@@ -124,6 +151,10 @@ public final class SmokeInstrumentation extends Instrumentation {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.session.result = ipv4; a.page = "check"; a.render(); });
                     waitForIdleSync();
                     capture(a, theme);
+                    if (theme.equals("dark")) {
+                        runOnMainSync(() -> a.scroll.scrollTo(0, 10000)); waitForIdleSync(); capture(a, "local-network");
+                        runOnMainSync(() -> a.scroll.scrollTo(0, 0)); waitForIdleSync();
+                    }
                 }
                 runOnMainSync(() -> { a.session.history.save(items); a.page = "history"; a.render(); }); waitForIdleSync();
                 check(a.historyList.getCount() == 1000 && a.historyList.getChildCount() < 40, "1000 entries rendered with recycled visible rows only");
@@ -133,6 +164,11 @@ public final class SmokeInstrumentation extends Instrumentation {
                     android.view.View recycled = adapter.getView(500, null, a.historyList);
                     adapter.getView(999, recycled, a.historyList);
                     check(((android.widget.TextView) recycled.findViewWithTag("entry-number")).getText().toString().equals("1000"), "Recycled history row updates its number");
+                    adapter.getView(0, recycled, a.historyList);
+                    android.widget.LinearLayout body = (android.widget.LinearLayout) ((android.widget.LinearLayout) recycled).getChildAt(1);
+                    check(((android.widget.TextView) body.getChildAt(0)).getCurrentTextColor() == a.vpnColor && ((android.widget.TextView) body.getChildAt(1)).getText().toString().contains("VPN"), "VPN history row uses distinct color and label");
+                    adapter.getView(1, recycled, a.historyList);
+                    check(((android.widget.TextView) body.getChildAt(0)).getCurrentTextColor() == a.text && !((android.widget.TextView) body.getChildAt(1)).getText().toString().contains("VPN"), "Recycling resets VPN styling on ordinary entries");
                 });
                 capture(a, "history");
                 runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("UniqueCity")); waitForIdleSync();
@@ -140,17 +176,27 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("501"), "Search keeps original row number");
                 runOnMainSync(() -> ((android.widget.EditText) a.root.findViewWithTag("history-search")).setText("no-match-fixture")); waitForIdleSync();
                 check(a.historyList.getCount() == 0, "Empty search results handled");
+                runOnMainSync(() -> { a.session.result = null; a.page = "check"; a.render(); }); waitForIdleSync();
+                check(shows(a.localContent, "192.0.2.10") && !a.session.busy, "Local IP visible without running an Internet lookup");
+                runOnMainSync(() -> { a.session.localInfoSource = () -> LocalNetworkInfo.empty("Hors ligne"); a.updateNetworkStatus(); }); waitForIdleSync();
+                check(!shows(a.localContent, "192.0.2.10") && shows(a.localContent, "Non disponible"), "Disconnected network clears stale local IP");
+                runOnMainSync(() -> { a.session.localInfoSource = () -> tunnel; a.updateNetworkStatus(); }); waitForIdleSync();
+                check(shows(a.localContent, "10.8.0.2") && shows(a.localContent, "tun0") && shows(a.localContent, "Non fournie"), "VPN UI shows tunnel IP and missing gateway explicitly");
                 IpResult tall = IpResult.restore(ipv4.toJson());
                 for (int i = 0; i < 30; i++) tall.isp += "\nFixture";
-                runOnMainSync(() -> { a.session.result = tall; a.page = "check"; a.render(); }); waitForIdleSync();
+                runOnMainSync(() -> { a.session.localInfoSource = () -> wifi; a.session.result = tall; a.page = "check"; a.render(); }); waitForIdleSync();
                 check(a.root.findViewWithTag("test") != null, "Result page");
                 runOnMainSync(() -> a.scroll.scrollTo(0, 10000)); waitForIdleSync();
                 int[] y = {0}; Object[] rootBefore = {null};
                 runOnMainSync(() -> { y[0] = a.scroll.getScrollY(); rootBefore[0] = a.root; for (int i = 0; i < 50; i++) a.updateNetworkStatus(); }); waitForIdleSync();
                 check(y[0] > 0 && a.root == rootBefore[0] && a.scroll.getScrollY() == y[0], "50 network notifications preserve view tree and scroll");
+                List<InetAddress> updatedIps = Arrays.asList(ip("192.0.2.11"), ip("2001:db8::10"), ip("fe80::10"));
+                LocalNetworkInfo updated = LocalNetworkInfo.create("Wi-Fi", "wlan0", false, updatedIps, localRoutes);
+                runOnMainSync(() -> { a.session.localInfoSource = () -> updated; a.updateNetworkStatus(); }); waitForIdleSync();
+                check(shows(a.localContent, "192.0.2.11") && !shows(a.localContent, "192.0.2.10") && a.root == rootBefore[0] && a.scroll.getScrollY() == y[0], "Local address changes update in place without resetting scroll");
                 runOnMainSync(a::render); waitForIdleSync();
                 check(a.scroll.getScrollY() == y[0], "Result redraw preserves scroll");
-            } finally { runOnMainSync(() -> { if (a.colorDialog != null) a.colorDialog.dismiss(); a.session.prefs.edit().putString("theme", originalTheme).putString("accent", originalAccent).putString("history", originalHistory).commit(); a.session.result = null; a.render(); }); }
+            } finally { runOnMainSync(() -> { if (a.colorDialog != null) a.colorDialog.dismiss(); a.session.prefs.edit().putString("theme", originalTheme).putString("accent", originalAccent).putString("history", originalHistory).commit(); a.session.localInfoSource = originalLocal; a.session.result = null; a.render(); }); }
             result.putString("stream", "PASS: " + checks + " checks (network errors, external apps, scroll regression, 1000-entry history, parsing, themes)\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable e) { result.putString("stream", "FAIL after " + checks + " checks: " + e + "\n" + android.util.Log.getStackTraceString(e)); finish(Activity.RESULT_CANCELED, result); }
