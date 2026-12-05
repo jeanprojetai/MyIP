@@ -286,9 +286,12 @@ public final class MainActivity extends Activity {
                 TextView meta = label("", 12, muted, false); meta.setPadding(0, dp(4), 0, 0); entry.addView(meta);
             } else row = (LinearLayout) recycled;
             IpResult r = getItem(position); ((TextView) row.getChildAt(0)).setText(String.valueOf(numbers.get(position)));
-            ((TextView) row.getChildAt(0)).setTextColor(r.vpn ? vpnColor : muted);
+            boolean filled = r.vpn && contrast(vpnColor, bg) < 3;
+            int vpnInk = filled ? onAccent : vpnColor;
+            row.setBackgroundColor(filled ? vpnColor : Color.TRANSPARENT);
+            ((TextView) row.getChildAt(0)).setTextColor(r.vpn ? vpnInk : muted);
             LinearLayout entry = (LinearLayout) row.getChildAt(1); TextView ip = (TextView) entry.getChildAt(0), meta = (TextView) entry.getChildAt(1);
-            ip.setText(r.ip); ip.setTextColor(r.vpn ? vpnColor : text); meta.setTextColor(r.vpn ? vpnColor : muted);
+            ip.setText(r.ip); ip.setTextColor(r.vpn ? vpnInk : text); meta.setTextColor(r.vpn ? vpnInk : muted);
             meta.setText(date(r.timestamp) + " · " + (r.city.isEmpty() ? empty(r.countryLabel(MainActivity.this)) : r.city) + (r.vpn ? " · VPN" : "")); return row;
         }
     }
@@ -327,13 +330,12 @@ public final class MainActivity extends Activity {
             Button picker = button(getString(R.string.choose_color), false, () -> openColorPicker(field)); picker.setTag("open-color-picker"); content.addView(picker, new LinearLayout.LayoutParams(-1, -2)); gap(content, 8);
             paragraph(content, getString(R.string.accent_format));
             field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS); content.addView(field); gap(content, 8);
-            content.addView(button(getString(R.string.apply), true, () -> {
+            Button apply = button(getString(R.string.apply), true, () -> {
                 String value = field.getText().toString().trim(); if (!value.matches("#[0-9a-fA-F]{6}")) { field.setError(getString(R.string.hex_format_error)); return; }
-                if (contrast(Color.parseColor(value), bg) < 3.0) { field.setError(getString(R.string.contrast_error)); return; }
                 session.prefs.edit().putString("accent", value).apply(); render();
-            }));
+            }); apply.setTag("apply-accent"); content.addView(apply);
         }
-        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.1")
+        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.2")
             .setMessage(R.string.about_text).setPositiveButton(R.string.close, null).show()));
     }
     void changeLanguage(String code) {
@@ -341,15 +343,15 @@ public final class MainActivity extends Activity {
         session.prefs.edit().putString("language", code).apply(); recreate();
     }
     private void openColorPicker(EditText field) {
+        if (colorDialog != null && colorDialog.isShowing()) return;
         String current = field.getText().toString().trim(); int initial = current.matches("#[0-9a-fA-F]{6}") ? Color.parseColor(current) : accent;
-        colorPicker = new AccentPicker(this, initial, text);
-        ScrollView container = new ScrollView(this); container.addView(colorPicker);
-        colorDialog = new AlertDialog.Builder(this).setTitle(R.string.accent_color).setView(container).setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, null).create();
-        colorDialog.setOnShowListener(d -> colorDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            if (contrast(colorPicker.color(), bg) < 3.0) { colorPicker.setError(getString(R.string.contrast_error)); return; }
-            session.prefs.edit().putString("accent", colorPicker.hex()).apply(); colorDialog.dismiss(); render();
-        }));
-        colorDialog.show();
+        AccentPicker picker = new AccentPicker(this, initial, text); colorPicker = picker;
+        ScrollView container = new ScrollView(this); container.addView(picker);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.accent_color).setView(container).setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, null).create();
+        colorDialog = dialog; dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            session.prefs.edit().putString("accent", picker.hex()).apply(); dialog.dismiss(); render();
+        });
     }
     static double contrast(int a, int b) { double x = Color.luminance(a), y = Color.luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }

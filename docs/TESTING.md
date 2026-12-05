@@ -1,5 +1,11 @@
 # Validation sur appareil
 
+## Version 1.4.2 — 5 décembre 2026
+
+Bug reproduit sur le S23 Ultra avant correction : « Appliquer » laisse le sélecteur ouvert et ne sauvegarde pas le bleu saturé #0000FF. Le contrôle de contraste rejetait cette couleur, avec un message potentiellement hors écran. Suppression de ce refus dans la palette et dans la saisie hexadécimale ; gestion d’une seule boîte de dialogue et écouteur attaché directement au bouton affiché.
+
+100 contrôles réussis après correction : applications répétées de noir, gris sombre, #404CFF, blanc et bleu saturé ; valeur exacte sauvegardée et champ synchronisé ; annulation ; saisie invalide ; fond VPN contrasté pour les couleurs sombres et remise à zéro lors du recyclage des lignes ordinaires. Suite existante réseau, historique, langues et défilement réussie. Compilation et Android Lint réussis. Icône et accent par défaut #404CFF.
+
 ## Version 1.4.1 — 5 décembre 2026
 
 Icône vectorielle, logo et accent par défaut centralisés sur #40FF00. Compilation, Android Lint, signature APK et 84 contrôles sur le S23 Ultra réussis. Rendu du logo et de l’accent inspecté sur les captures. Release 1.4.1 installée sans désinstallation ; apps de validation retirées.

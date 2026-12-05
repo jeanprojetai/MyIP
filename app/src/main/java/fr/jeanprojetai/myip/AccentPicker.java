@@ -20,7 +20,7 @@ final class AccentPicker extends LinearLayout {
     private final float[] hsv = new float[3];
     private final Plane plane;
     private final View swatch;
-    private final TextView hex, error;
+    private final TextView hex;
     final SeekBar hue, saturation, brightness;
     private boolean updating;
 
@@ -34,7 +34,6 @@ final class AccentPicker extends LinearLayout {
         hue = slider(context.getString(R.string.hue), 360, foreground); hue.setTag("picker-hue");
         saturation = slider(context.getString(R.string.saturation), 100, foreground); saturation.setTag("picker-saturation");
         brightness = slider(context.getString(R.string.brightness), 100, foreground); brightness.setTag("picker-brightness");
-        error = new TextView(context); error.setTextColor(foreground); error.setTextSize(13); error.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE); error.setVisibility(GONE); addView(error);
         hue.setOnSeekBarChangeListener(listener(0)); saturation.setOnSeekBarChangeListener(listener(1)); brightness.setOnSeekBarChangeListener(listener(2));
         refresh();
     }
@@ -56,7 +55,6 @@ final class AccentPicker extends LinearLayout {
     int color() { return Color.HSVToColor(hsv); }
     String hex() { return String.format(Locale.US, "#%06X", color() & 0xFFFFFF); }
     void setColor(int color) { Color.colorToHSV(color, hsv); refresh(); }
-    void setError(String message) { error.setText(message); error.setVisibility(VISIBLE); }
     private void track(SeekBar bar, int... colors) {
         GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors); gradient.setCornerRadius(dp(4)); bar.setProgressDrawable(gradient);
     }
@@ -66,7 +64,7 @@ final class AccentPicker extends LinearLayout {
         track(hue, Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED);
         track(saturation, Color.WHITE, Color.HSVToColor(new float[]{hsv[0], 1, 1}));
         track(brightness, Color.BLACK, Color.HSVToColor(new float[]{hsv[0], hsv[1], 1}));
-        swatch.setBackgroundColor(color()); hex.setText(hex()); error.setVisibility(GONE); plane.invalidate(); updating = false;
+        swatch.setBackgroundColor(color()); hex.setText(hex()); plane.invalidate(); updating = false;
     }
     private final class Plane extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

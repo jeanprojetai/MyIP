@@ -131,7 +131,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             MainActivity a = activity;
             String originalTheme = a.session.prefs.getString("theme", "dark");
             String originalHistory = a.session.prefs.getString("history", "[]");
-            String originalAccent = a.session.prefs.getString("accent", "#40FF00");
+            String originalAccent = a.session.prefs.getString("accent", "#404CFF");
             String originalLanguage = a.session.prefs.getString("language", "fr");
             Supplier<LocalNetworkInfo> originalLocal = a.session.localInfoSource;
             try {
@@ -146,9 +146,11 @@ public final class SmokeInstrumentation extends Instrumentation {
                 runOnMainSync(() -> { a.colorPicker.hue.setProgress(240); a.colorPicker.saturation.setProgress(100); a.colorPicker.brightness.setProgress(100); }); waitForIdleSync();
                 check(a.colorPicker.hex().equals("#0000FF"), "HSV sliders update selected color");
                 runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()); waitForIdleSync();
-                check(a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#40FF00").equals(originalAccent), "Insufficient contrast cannot change saved accent");
+                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "").equals("#0000FF"), "Apply accepts saturated blue instead of silently rejecting it");
+                runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
+                runOnMainSync(() -> a.colorPicker.setColor(android.graphics.Color.BLACK));
                 runOnMainSync(() -> a.colorDialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick()); waitForIdleSync();
-                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "#40FF00").equals(originalAccent), "Cancel preserves saved accent");
+                check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "").equals("#0000FF"), "Cancel preserves saved accent");
                 runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
                 runOnMainSync(() -> {
                     android.view.View plane = a.colorPicker.findViewWithTag("picker-plane");
@@ -165,6 +167,36 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(!a.colorDialog.isShowing() && a.session.prefs.getString("accent", "").equals("#FFFF00") && ((android.widget.EditText) a.root.findViewWithTag("accent-hex")).getText().toString().equals("#FFFF00"), "Apply saves color and synchronizes hex input");
                 check(a.vpnColor == android.graphics.Color.YELLOW && a.vpnColor == a.accent, "Custom accent is also used for VPN entries");
                 capture(a, "custom");
+                for (String selected : new String[]{"#000000", "#101010", "#404CFF", "#FFFFFF", "#0000FF", "#404CFF"}) {
+                    runOnMainSync(() -> a.root.findViewWithTag("open-color-picker").performClick()); waitForIdleSync();
+                    android.app.AlertDialog dialog = a.colorDialog;
+                    runOnMainSync(() -> {
+                        a.root.findViewWithTag("open-color-picker").performClick();
+                        check(a.colorDialog == dialog, "Repeated open keeps one picker");
+                        a.colorPicker.setColor(android.graphics.Color.parseColor(selected));
+                        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+                    }); waitForIdleSync();
+                    check(!dialog.isShowing() && a.session.prefs.getString("accent", "").equals(selected)
+                        && ((android.widget.EditText) a.root.findViewWithTag("accent-hex")).getText().toString().equals(selected), "Repeated Apply saves exact color: " + selected);
+                }
+                runOnMainSync(() -> {
+                    android.widget.EditText field = a.root.findViewWithTag("accent-hex"); field.setText("invalid");
+                    a.root.findViewWithTag("apply-accent").performClick();
+                    check(field.getError() != null && a.session.prefs.getString("accent", "").equals("#404CFF"), "Invalid hex is rejected visibly");
+                    field.setText("#000000"); a.root.findViewWithTag("apply-accent").performClick();
+                }); waitForIdleSync();
+                check(a.accent == android.graphics.Color.BLACK, "Manual hex also accepts dark colors");
+                runOnMainSync(() -> {
+                    a.session.history.save(items); a.page = "history"; a.render();
+                    MainActivity.HistoryAdapter adapter = (MainActivity.HistoryAdapter) a.historyList.getAdapter();
+                    android.view.View row = adapter.getView(0, null, a.historyList);
+                    android.widget.LinearLayout body = (android.widget.LinearLayout) ((android.widget.LinearLayout) row).getChildAt(1);
+                    check(((android.graphics.drawable.ColorDrawable) row.getBackground()).getColor() == a.accent
+                        && MainActivity.contrast(((android.widget.TextView) body.getChildAt(0)).getCurrentTextColor(), a.accent) >= 4.5, "Dark custom VPN rows remain readable");
+                    adapter.getView(1, row, a.historyList);
+                    check(((android.graphics.drawable.ColorDrawable) row.getBackground()).getColor() == android.graphics.Color.TRANSPARENT, "Recycled ordinary row clears custom VPN background");
+                    a.session.prefs.edit().putString("accent", "#404CFF").commit();
+                });
                 for (String theme : new String[]{"dark", "light", "oled", "night"}) {
                     runOnMainSync(() -> { a.session.prefs.edit().putString("theme", theme).commit(); a.session.result = ipv4; a.page = "check"; a.render(); });
                     waitForIdleSync();
