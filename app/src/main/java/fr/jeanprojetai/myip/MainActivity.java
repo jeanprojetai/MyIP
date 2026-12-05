@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }); apply.setTag("apply-accent"); content.addView(apply);
         }
-        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.3")
+        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.4")
             .setMessage(R.string.about_text).setPositiveButton(R.string.close, null).show()));
     }
     void changeLanguage(String code) {

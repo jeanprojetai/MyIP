@@ -12,12 +12,15 @@ final class BrandView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final int ink, hole, dot;
+    private final android.graphics.drawable.Drawable relief;
     BrandView(Context context, boolean night) {
         super(context); setContentDescription(context.getString(R.string.brand_description));
         ink = context.getColor(night ? R.color.night_red : R.color.brand_accent);
         hole = night ? Color.BLACK : Color.rgb(16, 39, 43); dot = night ? ink : Color.WHITE;
+        relief = night ? null : context.getDrawable(R.drawable.ic_mark);
     }
     @Override protected void onDraw(Canvas canvas) {
+        if (relief != null) { relief.setBounds(0, 0, getWidth(), getHeight()); relief.draw(canvas); return; }
         super.onDraw(canvas); canvas.save(); canvas.scale(getWidth() / 108f, getHeight() / 108f);
         paint.setStyle(Paint.Style.FILL); paint.setColor(ink);
         path.reset(); path.moveTo(54, 21); path.cubicTo(39, 21, 29, 31, 29, 45); path.cubicTo(29, 63, 54, 86, 54, 86);

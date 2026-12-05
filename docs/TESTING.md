@@ -1,5 +1,11 @@
 # Validation sur appareil
 
+## Version 1.4.4 — 5 décembre 2026
+
+Nouvelle icône vectorielle avec dégradés natifs Android, globe en creux, biseau, reflets et ombres ; fond adaptatif en dégradé et masque monochrome distinct. Logo normal rendu depuis le même drawable ; dessin Nuit conservé. SVG documentaire exporté depuis le vectoriel Android avec tools/export-icon-svg.py. Aperçu natif de l’icône adaptative exporté sur le S23 Ultra pour inspection visuelle.
+
+105 contrôles de régression réussis sur le S23 Ultra, dont le maintien du rendu noir et rouge dans Nuit. Compilation et Android Lint réussis. Marges ajustées après inspection du masque adaptatif pour garder le point satellite entier.
+
 ## Version 1.4.3 — 5 décembre 2026
 
 105 contrôles réussis sur le S23 Ultra. Vérification des pixels des vues IP, Réglages, Historique et dialogue du thème Nuit : aucun pixel avec composante verte ou bleue supérieure à 2 et plus de 85 % de noir pur. Boutons sélectionnés à contour rouge sur noir, logo rouge, switch rouge, dialogues noirs et rouges ; libellés de langue sans emoji multicolore dans Nuit. Retour au thème sombre : accent de l’app et attribut natif colorAccent restaurés. Suite existante de régression réussie ; compilation et Android Lint réussis. Captures de démonstration du thème Nuit disponibles dans docs/preview-night*.png.

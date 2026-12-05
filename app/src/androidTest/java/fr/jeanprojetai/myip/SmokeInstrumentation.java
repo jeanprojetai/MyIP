@@ -145,6 +145,9 @@ public final class SmokeInstrumentation extends Instrumentation {
             check(store.read().size() == 1, "Corrupt record recovery");
             activity = (MainActivity) startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             MainActivity a = activity;
+            android.view.View[] icon = {null};
+            runOnMainSync(() -> { icon[0] = new android.view.View(a); icon[0].setBackground(a.getDrawable(R.mipmap.ic_launcher)); icon[0].layout(0, 0, 512, 512); });
+            captureView(a, icon[0], "icon");
             String originalTheme = a.session.prefs.getString("theme", "dark");
             String originalHistory = a.session.prefs.getString("history", "[]");
             String originalAccent = a.session.prefs.getString("accent", "#404CFF");
