@@ -1,5 +1,9 @@
 # Validation sur appareil
 
+## Version 1.4.3 — 5 décembre 2026
+
+105 contrôles réussis sur le S23 Ultra. Vérification des pixels des vues IP, Réglages, Historique et dialogue du thème Nuit : aucun pixel avec composante verte ou bleue supérieure à 2 et plus de 85 % de noir pur. Boutons sélectionnés à contour rouge sur noir, logo rouge, switch rouge, dialogues noirs et rouges ; libellés de langue sans emoji multicolore dans Nuit. Retour au thème sombre : accent de l’app et attribut natif colorAccent restaurés. Suite existante de régression réussie ; compilation et Android Lint réussis. Captures de démonstration du thème Nuit disponibles dans docs/preview-night*.png.
+
 ## Version 1.4.2 — 5 décembre 2026
 
 Bug reproduit sur le S23 Ultra avant correction : « Appliquer » laisse le sélecteur ouvert et ne sauvegarde pas le bleu saturé #0000FF. Le contrôle de contraste rejetait cette couleur, avec un message potentiellement hors écran. Suppression de ce refus dans la palette et dans la saisie hexadécimale ; gestion d’une seule boîte de dialogue et écouteur attaché directement au bouton affiché.

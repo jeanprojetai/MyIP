@@ -49,13 +49,14 @@ public final class MainActivity extends Activity {
     String page = "check", renderedPage = "", historyQuery = "";
     private final Map<String, Integer> scrollPositions = new HashMap<>();
     int bg, card, text, muted, accent, line, onAccent, vpnColor;
-    boolean light;
+    boolean light, night;
     private ConnectivityManager.NetworkCallback callback;
 
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(AppLanguage.context(base)); }
 
     @Override public void onCreate(Bundle state) {
         if (getSharedPreferences("myip", MODE_PRIVATE).getString("theme", "dark").equals("light")) setTheme(android.R.style.Theme_Material_Light_NoActionBar);
+        if (getSharedPreferences("myip", MODE_PRIVATE).getString("theme", "dark").equals("night")) setTheme(R.style.NightTheme);
         super.onCreate(state);
         session = (LookupSession) getLastNonConfigurationInstance();
         if (session == null) session = new LookupSession(getApplicationContext());
@@ -102,16 +103,17 @@ public final class MainActivity extends Activity {
     int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private String defaultAccent() { return String.format(Locale.US, "#%06X", getColor(R.color.brand_accent) & 0xFFFFFF); }
     private void palette() {
-        String theme = session.prefs.getString("theme", "dark"); light = theme.equals("light");
-        setTheme(light ? android.R.style.Theme_Material_Light_NoActionBar : R.style.AppTheme);
-        bg = Color.parseColor(light ? "#F3F7F7" : theme.equals("oled") ? "#000000" : theme.equals("night") ? "#101324" : "#0E171C");
-        card = Color.parseColor(light ? "#FFFFFF" : theme.equals("oled") ? "#101212" : theme.equals("night") ? "#1B2036" : "#19252B");
-        text = Color.parseColor(light ? "#142B30" : "#EDF5F4"); muted = Color.parseColor(light ? "#52676B" : "#A4B6BC");
-        line = Color.parseColor(light ? "#D8E4E5" : "#2D3D44");
-        accent = light ? Color.parseColor("#08765F") : theme.equals("night") ? Color.parseColor("#C1B4FF") : getColor(R.color.brand_accent);
+        String theme = session.prefs.getString("theme", "dark"); light = theme.equals("light"); night = theme.equals("night");
+        int themeId = night ? R.style.NightTheme : light ? android.R.style.Theme_Material_Light_NoActionBar : R.style.AppTheme;
+        android.content.res.Resources.Theme resolved = getResources().newTheme(); resolved.applyStyle(themeId, true); getTheme().setTo(resolved);
+        bg = Color.parseColor(light ? "#F3F7F7" : theme.equals("oled") || night ? "#000000" : "#0E171C");
+        card = Color.parseColor(light ? "#FFFFFF" : night ? "#000000" : theme.equals("oled") ? "#101212" : "#19252B");
+        text = night ? getColor(R.color.night_red) : Color.parseColor(light ? "#142B30" : "#EDF5F4"); muted = Color.parseColor(night ? "#BA0000" : light ? "#52676B" : "#A4B6BC");
+        line = Color.parseColor(night ? "#420000" : light ? "#D8E4E5" : "#2D3D44");
+        accent = light ? Color.parseColor("#08765F") : night ? getColor(R.color.night_red) : getColor(R.color.brand_accent);
         if (theme.equals("custom")) try { accent = Color.parseColor(session.prefs.getString("accent", defaultAccent())); } catch (IllegalArgumentException ignored) { }
         vpnColor = accent;
-        int darkInk = Color.parseColor("#08251D"); onAccent = contrast(accent, darkInk) >= contrast(accent, Color.WHITE) ? darkInk : Color.WHITE;
+        int darkInk = Color.parseColor("#08251D"); onAccent = night ? accent : contrast(accent, darkInk) >= contrast(accent, Color.WHITE) ? darkInk : Color.WHITE;
     }
     private GradientDrawable shape(int color, int radius, boolean border) {
         GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); if (border) d.setStroke(dp(1), line); return d;
@@ -127,7 +129,9 @@ public final class MainActivity extends Activity {
         Button b = new Button(this); b.setText(title); b.setTextSize(14); b.setAllCaps(false);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setTextColor(primary ? onAccent : text);
         b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setPadding(dp(12), dp(6), dp(12), dp(6));
-        b.setBackground(shape(primary ? accent : card, 10, !primary)); b.setOnClickListener(v -> action.run()); return b;
+        GradientDrawable background = shape(night ? bg : primary ? accent : card, 10, !primary);
+        if (night && primary) background.setStroke(dp(2), accent);
+        b.setBackground(background); b.setOnClickListener(v -> action.run()); return b;
     }
     private LinearLayout panel(LinearLayout parent) {
         LinearLayout p = vertical(); p.setPadding(dp(14), dp(14), dp(14), dp(14)); p.setBackground(shape(card, 12, true));
@@ -139,6 +143,7 @@ public final class MainActivity extends Activity {
         int top = historyList == null || historyList.getChildCount() == 0 ? 0 : historyList.getChildAt(0).getTop();
         scroll = null; historyList = null; networkStatus = null; localContent = null; localFingerprint = ""; palette();
         getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg));
         getWindow().getDecorView().setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         root = vertical(); root.setBackgroundColor(bg);
         if (android.os.Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -147,7 +152,7 @@ public final class MainActivity extends Activity {
         }); else root.setFitsSystemWindows(true);
         setContentView(root); root.requestApplyInsets();
         LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(dp(16), dp(6), dp(16), dp(6));
-        BrandView logo = new BrandView(this); logo.setBackground(shape(Color.parseColor("#10272B"), 8, false)); header.addView(logo, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        BrandView logo = new BrandView(this, night); logo.setBackground(shape(night ? bg : Color.parseColor("#10272B"), 8, false)); header.addView(logo, new LinearLayout.LayoutParams(dp(32), dp(32)));
         TextView brand = label("MyIP", 20, text, true); brand.setPadding(dp(10), 0, 0, 0); header.addView(brand); root.addView(header);
         content = vertical(); content.setPadding(dp(16), dp(10), dp(16), dp(12)); content.setFocusableInTouchMode(true);
         if (page.equals("history")) {
@@ -239,6 +244,10 @@ public final class MainActivity extends Activity {
         List<IpResult> items = session.history.read();
         LinearLayout toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL);
         Switch record = new Switch(this); record.setText(R.string.record_history); record.setTextColor(text); record.setTextSize(14); record.setMinHeight(dp(48)); record.setChecked(session.prefs.getBoolean("record", true));
+        if (night) {
+            record.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
+            record.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{Color.rgb(100, 0, 0), line}));
+        }
         record.setSwitchPadding(dp(8));
         record.setOnCheckedChangeListener((v, checked) -> session.prefs.edit().putBoolean("record", checked).apply()); toolbar.addView(record, new LinearLayout.LayoutParams(-2, -2));
         toolbar.addView(new View(this), new LinearLayout.LayoutParams(dp(12), 1, 1));
@@ -313,8 +322,8 @@ public final class MainActivity extends Activity {
         content.addView(label(getString(R.string.language), 18, text, true)); gap(content, 10);
         LinearLayout languages = new LinearLayout(this);
         String code = AppLanguage.code(this);
-        Button french = button(getString(R.string.language_fr), code.equals("fr"), () -> changeLanguage("fr")); french.setTag("language-fr"); french.setContentDescription("Français");
-        Button english = button(getString(R.string.language_en), code.equals("en"), () -> changeLanguage("en")); english.setTag("language-en"); english.setContentDescription("English");
+        Button french = button(night ? "Français" : getString(R.string.language_fr), code.equals("fr"), () -> changeLanguage("fr")); french.setTag("language-fr"); french.setContentDescription("Français");
+        Button english = button(night ? "English" : getString(R.string.language_en), code.equals("en"), () -> changeLanguage("en")); english.setTag("language-en"); english.setContentDescription("English");
         LinearLayout.LayoutParams frParams = new LinearLayout.LayoutParams(0, -2, 1); frParams.setMargins(0, 0, dp(4), 0); languages.addView(french, frParams);
         LinearLayout.LayoutParams enParams = new LinearLayout.LayoutParams(0, -2, 1); enParams.setMargins(dp(4), 0, 0, 0); languages.addView(english, enParams); content.addView(languages);
         gap(content, 20); content.addView(label(getString(R.string.appearance), 18, text, true)); gap(content, 12);
@@ -335,7 +344,7 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }); apply.setTag("apply-accent"); content.addView(apply);
         }
-        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.2")
+        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.3")
             .setMessage(R.string.about_text).setPositiveButton(R.string.close, null).show()));
     }
     void changeLanguage(String code) {

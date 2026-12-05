@@ -30,6 +30,22 @@ public final class SmokeInstrumentation extends Instrumentation {
     private void capture(MainActivity a, String name) {
         captureView(a, a.root, name);
     }
+    private void checkNightPixels(android.view.View view, String name) {
+        runOnMainSync(() -> {
+            android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            try {
+                view.draw(new android.graphics.Canvas(bitmap));
+                int[] pixels = new int[bitmap.getWidth() * bitmap.getHeight()]; bitmap.getPixels(pixels, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
+                int other = 0, black = 0;
+                for (int pixel : pixels) {
+                    if (android.graphics.Color.alpha(pixel) < 250) continue;
+                    if (android.graphics.Color.green(pixel) > 2 || android.graphics.Color.blue(pixel) > 2) other++;
+                    if ((pixel & 0xFFFFFF) == 0) black++;
+                }
+                check(other == 0 && black > pixels.length * .85, name + " uses only red on predominantly pure black (other pixels: " + other + ")");
+            } finally { bitmap.recycle(); }
+        });
+    }
     private void captureView(MainActivity a, android.view.View view, String name) {
         runOnMainSync(() -> {
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
@@ -206,7 +222,19 @@ public final class SmokeInstrumentation extends Instrumentation {
                         runOnMainSync(() -> a.scroll.scrollTo(0, 0)); waitForIdleSync();
                     }
                 }
+                checkNightPixels(a.root, "Night result");
+                runOnMainSync(() -> { a.page = "settings"; a.render(); }); waitForIdleSync();
+                checkNightPixels(a.root, "Night settings"); capture(a, "night-settings");
+                android.app.AlertDialog[] nightDialog = {null};
+                runOnMainSync(() -> nightDialog[0] = new android.app.AlertDialog.Builder(a).setTitle(R.string.clear_history_title).setMessage("1000").setPositiveButton(R.string.clear, null).setNegativeButton(R.string.cancel, null).show()); waitForIdleSync();
+                checkNightPixels(nightDialog[0].getWindow().getDecorView(), "Night dialog");
+                captureView(a, nightDialog[0].getWindow().getDecorView(), "night-dialog");
+                runOnMainSync(() -> nightDialog[0].dismiss());
                 runOnMainSync(() -> { a.session.history.save(items); a.page = "history"; a.render(); }); waitForIdleSync();
+                checkNightPixels(a.root, "Night history"); capture(a, "night-history");
+                runOnMainSync(() -> { a.session.prefs.edit().putString("theme", "dark").commit(); a.render(); }); waitForIdleSync();
+                android.util.TypedValue restoredAccent = new android.util.TypedValue(); a.getTheme().resolveAttribute(android.R.attr.colorAccent, restoredAccent, true);
+                check(a.accent == a.getColor(R.color.brand_accent) && restoredAccent.data == a.getColor(R.color.brand_accent), "Leaving Night restores normal accent and native controls");
                 check(a.historyList.getCount() == 1000 && a.historyList.getChildCount() < 40, "1000 entries rendered with recycled visible rows only");
                 check(((android.widget.TextView) a.historyList.getChildAt(0).findViewWithTag("entry-number")).getText().toString().equals("1"), "Newest history row is numbered 1");
                 runOnMainSync(() -> {

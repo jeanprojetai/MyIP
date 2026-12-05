@@ -5,13 +5,13 @@
 <p align="center"><img src="docs/preview-dark.png" width="240" alt="Thème sombre" /> <img src="docs/preview-light.png" width="240" alt="Thème clair" /> <img src="docs/preview-history.png" width="240" alt="Historique compact de 1 000 entrées" /></p>
 <p align="center"><em>Données de démonstration fictives.</em></p>
 
-[Sélecteur de couleur](docs/preview-picker.png) · [Thème personnalisé](docs/preview-custom.png) · [Réseau actif](docs/preview-local-network.png)
+[Sélecteur de couleur](docs/preview-picker.png) · [Thème personnalisé](docs/preview-custom.png) · [Thème Nuit noir et rouge](docs/preview-night.png) · [Réseau actif](docs/preview-local-network.png)
 
 [Réglages FR](docs/preview-settings-fr.png) · [Settings EN](docs/preview-settings-en.png) · [History EN](docs/preview-history-en.png)
 
 ## Fonctionnalités
 
-**[Télécharger MyIP 1.4.2 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.4.2)** · Android 8.0+
+**[Télécharger MyIP 1.4.3 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.4.3)** · Android 8.0+
 
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.
@@ -22,7 +22,7 @@
 - Historique : entrées VPN dans la couleur d’accent des boutons de navigation, y compris avec un thème personnalisé ; libellé VPN conservé.
 - Réglages : choix français/anglais par drapeau 🇫🇷/🇬🇧, enregistré pour les prochains lancements, et réglage de l’apparence. Interface, dialogues, erreurs, noms des pays et partage traduits via les ressources Android.
 - Historique privé limité à 1 000 entrées : lignes compactes numérotées de la plus récente (1) à la plus ancienne, recherche IP/ville/opérateur conservant les numéros de la liste complète, défilement rapide, suppression individuelle ou complète, enregistrement désactivable. La numérotation suit le classement et se recalcule après ajout ou suppression.
-- Cinq thèmes : clair, sombre, OLED noir pur, nuit et accent personnalisé avec palette tactile, aperçu, curseurs de teinte/saturation/luminosité, saisie hexadécimale. Toutes les couleurs sont acceptées.
+- Cinq thèmes : clair, sombre, OLED noir pur, nuit (fond noir pur, textes et contours rouges, logo et dialogues assortis) et accent personnalisé avec palette tactile, aperçu, curseurs de teinte/saturation/luminosité, saisie hexadécimale. Toutes les couleurs sont acceptées.
 - Recherche hors du fil d’interface, service de secours, gestion des erreurs, du mode hors ligne et des changements de réseau. Délai total maximal de 20 secondes ; conservation du test en cours lors d’une rotation.
 - Icône adaptative vectorielle et accent par défaut en #404CFF, variante monochrome pour les icônes thématiques Android.
 - Notifications réseau limitées au statut, sans reconstruction de l’écran ni retour en haut de page. Défilement conservé lors des mises à jour de résultat. Informations de confidentialité accessibles dans Réglages → À propos.

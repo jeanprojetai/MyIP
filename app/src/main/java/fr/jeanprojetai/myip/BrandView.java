@@ -11,17 +11,22 @@ import android.view.View;
 final class BrandView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
-    BrandView(Context context) { super(context); setContentDescription(context.getString(R.string.brand_description)); }
+    private final int ink, hole, dot;
+    BrandView(Context context, boolean night) {
+        super(context); setContentDescription(context.getString(R.string.brand_description));
+        ink = context.getColor(night ? R.color.night_red : R.color.brand_accent);
+        hole = night ? Color.BLACK : Color.rgb(16, 39, 43); dot = night ? ink : Color.WHITE;
+    }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas); canvas.save(); canvas.scale(getWidth() / 108f, getHeight() / 108f);
-        paint.setStyle(Paint.Style.FILL); paint.setColor(getContext().getColor(R.color.brand_accent));
+        paint.setStyle(Paint.Style.FILL); paint.setColor(ink);
         path.reset(); path.moveTo(54, 21); path.cubicTo(39, 21, 29, 31, 29, 45); path.cubicTo(29, 63, 54, 86, 54, 86);
         path.cubicTo(54, 86, 79, 63, 79, 45); path.cubicTo(79, 31, 69, 21, 54, 21); path.close(); canvas.drawPath(path, paint);
-        paint.setColor(Color.rgb(16, 39, 43)); canvas.drawCircle(54, 45, 16, paint);
-        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.8f); paint.setColor(getContext().getColor(R.color.brand_accent));
+        paint.setColor(hole); canvas.drawCircle(54, 45, 16, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.8f); paint.setColor(ink);
         canvas.drawLine(38, 45, 70, 45, paint); canvas.drawLine(41, 37, 67, 37, paint); canvas.drawLine(41, 53, 67, 53, paint);
         path.reset(); path.moveTo(54, 29); path.cubicTo(43, 37, 43, 53, 54, 61); canvas.drawPath(path, paint);
         path.reset(); path.moveTo(54, 29); path.cubicTo(65, 37, 65, 53, 54, 61); canvas.drawPath(path, paint);
-        paint.setStyle(Paint.Style.FILL); paint.setColor(Color.WHITE); canvas.drawCircle(69, 24, 4, paint); canvas.restore();
+        paint.setStyle(Paint.Style.FILL); paint.setColor(dot); canvas.drawCircle(69, 24, 4, paint); canvas.restore();
     }
 }
