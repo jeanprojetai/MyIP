@@ -60,6 +60,7 @@
     <string name="hex_format_error">Format : #RRGGBB</string>
     <string name="contrast_error">Contraste insuffisant</string>
     <string name="about">À propos</string>
+    <string name="version_label">Version %1$s</string>
     <string name="about_text">Sources HTTPS : ipwho.is → ipapi.co → ipify (IP seule). Ces services reçoivent l’IP et appliquent leurs quotas et politiques.\n\nLocalisation IP approximative, sans GPS. VPN : état déclaré par Android, sans garantie de routage. Durée de recherche, pas un ping.\n\nHistorique local : 1 000 entrées maximum, sauvegarde et transfert Android désactivés. Carte et partage transmettent la mesure à l’application choisie. Les IP locales et passerelles ne sont ni enregistrées ni incluses dans le partage.</string>
     <string name="accent_color">Couleur d’accent</string>
     <string name="hue">Teinte</string>

@@ -58,6 +58,7 @@
     <string name="hex_format_error">Format: #RRGGBB</string>
     <string name="contrast_error">Insufficient contrast</string>
     <string name="about">About</string>
+    <string name="version_label">Version %1$s</string>
     <string name="about_text">HTTPS sources: ipwho.is → ipapi.co → ipify (IP only). These services receive the IP and apply their own quotas and policies.\n\nApproximate IP location, without GPS. VPN: status reported by Android, without routing guarantees. Lookup duration, not a ping.\n\nLocal history: up to 1,000 entries, Android backup and transfer disabled. Map and sharing send the result to the chosen app. Local IPs and gateways are neither recorded nor included in sharing.</string>
     <string name="accent_color">Accent colour</string>
     <string name="hue">Hue</string>

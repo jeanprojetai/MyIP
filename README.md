@@ -11,7 +11,7 @@
 
 ## Fonctionnalités
 
-**[Télécharger MyIP 1.4.4 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.4.4)** · Android 8.0+
+**[Télécharger MyIP 1.4.5 (APK signé)](https://github.com/jeanprojetai/MyIP/releases/tag/v1.4.5)** · Android 8.0+
 
 - Test manuel de l’adresse IP publique utilisée pour joindre le service (IPv4 ou IPv6).
 - Ville, région, pays, opérateur, ASN et fuseau lorsque disponibles.

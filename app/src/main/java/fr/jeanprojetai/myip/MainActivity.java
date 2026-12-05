@@ -344,8 +344,10 @@ public final class MainActivity extends Activity {
                 session.prefs.edit().putString("accent", value).apply(); render();
             }); apply.setTag("apply-accent"); content.addView(apply);
         }
-        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP 1.4.4")
+        gap(content, 16); content.addView(button(getString(R.string.about), false, () -> new AlertDialog.Builder(this).setTitle("MyIP " + getString(R.string.app_version))
             .setMessage(R.string.about_text).setPositiveButton(R.string.close, null).show()));
+        gap(content, 10); TextView version = label(getString(R.string.version_label, getString(R.string.app_version)), 13, muted, false);
+        version.setTag("app-version"); version.setGravity(Gravity.CENTER); content.addView(version, new LinearLayout.LayoutParams(-1, -2));
     }
     void changeLanguage(String code) {
         if ((!code.equals("fr") && !code.equals("en")) || AppLanguage.code(this).equals(code)) return;

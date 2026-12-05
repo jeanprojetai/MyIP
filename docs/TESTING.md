@@ -1,5 +1,9 @@
 # Validation sur appareil
 
+## Version 1.4.5 — 5 décembre 2026
+
+Vérification ciblée de l’APK signé sur le S23 Ultra : « Version 1.4.5 » visible en bas de Settings et titre « MyIP 1.4.5 » dans About, cohérents avec versionName du paquet installé. Ressource app_version générée automatiquement depuis versionName. Android Lint, compilation release et vérification de signature réussis ; installation en mise à jour conservant les données.
+
 ## Version 1.4.4 — 5 décembre 2026
 
 Nouvelle icône vectorielle avec dégradés natifs Android, globe en creux, biseau, reflets et ombres ; fond adaptatif en dégradé et masque monochrome distinct. Logo normal rendu depuis le même drawable ; dessin Nuit conservé. SVG documentaire exporté depuis le vectoriel Android avec tools/export-icon-svg.py. Aperçu natif de l’icône adaptative exporté sur le S23 Ultra pour inspection visuelle.
